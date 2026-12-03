@@ -15,7 +15,8 @@
 这些约束适用于每一个任务，不再逐条重复：
 
 - 插件源码目录：`C:\Users\Administrator\Desktop\bisheng-xx\workbenches\dsh-drawio-workbench\`
-- **插件源码不在 git 仓库内。**每个任务的检查点是「`package.json` 版本号 +1」与「`npm pack` 产出新的 `.tgz`」，不是 `git commit`。`bisheng-desktop` 仓库只提交文档。
+- **插件源码不在 `bisheng-desktop` 仓库内，已单独 `git init`**（分支 `claude/dsh-drawio-workbench`）。每个任务结束时在该目录提交一次，提交信息用中文说明改动。
+- 每个任务的检查点是「`package.json` 版本号 +1」与「`npm pack` 产出新的 `.tgz`」（产物落在 `workbenches\` 下，不进 git）。`bisheng-desktop` 仓库只提交文档。
 - 运行时依赖：`@deepseek-ai/schemastery@3.18.5`、`@next-ai-drawio/mcp-server@^0.4.15`
 - peer 依赖：`@deepseek-ai/cordis@>=4.0.2 <5`、`@deepseek-ai/dsh-client-connection@>=0.2.0-rc.2 <0.3.0-0`、`@deepseek-ai/dsh-tools@^0.2.0-rc.2`
 - 宿主 peer 不写进 `dependencies`；`@deepseek-ai/*` 由宿主 fallback 提供
@@ -85,13 +86,12 @@ spec §6.4 原写「`dsh_drawio_screenshot` 回传图片内容块」。实测本
 - Consumes: 无
 - Produces:
   - `isSessionId(value: unknown): boolean`
-  - `createCanvasStore(options?: {now?: () => number, createNonce?: () => string, onChange?: (sessionId: string, item: {version, xml, appliedVersion, attached}) => void}): CanvasStore`
+  - `createCanvasStore(options?: {now?: () => number, createNonce?: () => string, onChange?: (sessionId: string, item: {version, xml, appliedVersion}) => void, attachedTtlMs?: number}): CanvasStore`
   - `CanvasStore`：
     - `write(sessionId: string, xml: string): number` — 写入并递增版本，返回新版本号
     - `commit(sessionId: string, version: number, xml: string): {applied: boolean, version: number}` — 仅当 `version` 等于当前版本才接受
     - `restore(sessionId: string, xml: string): number` — 进程重启后从磁盘恢复画布，版本号从 1 起算、尚未被面板确认
     - `read(sessionId: string, since?: number): {version, appliedVersion, attached, xml?, screenshot?}`
-    - `setAttached(sessionId: string, attached: boolean): void`
     - `requestScreenshot(sessionId: string, format: string): {nonce: string, promise: Promise<string|null>}`
     - `resolveScreenshot(nonce: string, data: string): boolean`
     - `pendingScreenshot(sessionId: string): {nonce, format} | null`
@@ -154,7 +154,7 @@ mkdir -p "C:/Users/Administrator/Desktop/bisheng-xx/workbenches/dsh-drawio-workb
 
 > `node --test test/`（带目录参数）在 Node 24 上会失败，必须用 glob 或直接 `node --test`。
 
-- [ ] **Step 2: 写 `cordis.patch.yml`**
+- [ ] **Step 2: 写 `cordis.patch.yml` 与 `.gitignore`**
 
 ```yaml
 - insert:
@@ -163,6 +163,15 @@ mkdir -p "C:/Users/Administrator/Desktop/bisheng-xx/workbenches/dsh-drawio-workb
       config:
         root: !!js dshHomePath('dsh-drawio-workbench')
 ```
+
+`.gitignore`：
+
+```
+node_modules/
+*.tgz
+```
+
+`package-lock.json` **要**提交（本地开发可复现）；`node_modules` 和 `.tgz` 不要提交。
 
 - [ ] **Step 3: 写失败的测试 `test/canvas-store.test.js`**
 
@@ -205,12 +214,14 @@ test('不同会话互不影响', () => {
   assert.equal(store.read('s2').xml, 'b')
 })
 
-test('setAttached 记录面板连接状态', () => {
-  const store = createCanvasStore()
-  store.setAttached('s1', true)
+test('面板停止拉取后 attached 变回 false', () => {
+  let clock = 1000
+  const store = createCanvasStore({ now: () => clock })
   assert.equal(store.read('s1').attached, true)
-  store.setAttached('s1', false)
-  assert.equal(store.read('s1').attached, false)
+  clock = 1500
+  assert.equal(store.read('s1').attached, true)
+  clock = 1500 + 60_000
+  assert.equal(store.current('s1').attached, false)
 })
 
 test('会话 id 只接受字母数字下划线连字符', () => {
@@ -283,23 +294,28 @@ export function isSessionId(value) {
  * 版本号由宿主推进：助手写入时 +1，浏览器回传时必须带上它看到的版本，
  * 版本对不上的回传一律丢弃，用户手改与助手改因此不会互相覆盖。
  */
-export function createCanvasStore({ now = () => Date.now(), createNonce = () => randomUUID(), onChange = null } = {}) {
+export function createCanvasStore({ now = () => Date.now(), createNonce = () => randomUUID(), onChange = null, attachedTtlMs = 10_000 } = {}) {
   const canvases = new Map()
   const shots = new Map()
 
   function entry(sessionId) {
     let item = canvases.get(sessionId)
     if (!item) {
-      item = { version: 0, xml: '', appliedVersion: 0, attached: false, updatedAt: now() }
+      item = { version: 0, xml: '', appliedVersion: 0, lastSeenAt: 0, updatedAt: now() }
       canvases.set(sessionId, item)
     }
     return item
   }
 
+  /** 面板在 attachedTtlMs 内拉取过，才算还连着。面板一关，助手就知道自己写给了空气。 */
+  function isAttached(item) {
+    return item.lastSeenAt > 0 && now() - item.lastSeenAt < attachedTtlMs
+  }
+
   function changed(sessionId, item) {
     if (!onChange) return
     try {
-      onChange(sessionId, { version: item.version, xml: item.xml, appliedVersion: item.appliedVersion, attached: item.attached })
+      onChange(sessionId, { version: item.version, xml: item.xml, appliedVersion: item.appliedVersion })
     } catch { /* 落盘失败不该影响画布本身 */ }
   }
 
@@ -324,15 +340,12 @@ export function createCanvasStore({ now = () => Date.now(), createNonce = () => 
 
   function read(sessionId, since) {
     const item = entry(sessionId)
-    const base = { version: item.version, appliedVersion: item.appliedVersion, attached: item.attached }
+    item.lastSeenAt = now()
+    const base = { version: item.version, appliedVersion: item.appliedVersion, attached: true }
     const shot = pendingScreenshot(sessionId)
     const withShot = shot ? { ...base, screenshot: shot } : base
     if (Number.isSafeInteger(since) && since >= item.version) return withShot
     return { ...withShot, xml: item.xml }
-  }
-
-  function setAttached(sessionId, attached) {
-    entry(sessionId).attached = Boolean(attached)
   }
 
   function restore(sessionId, xml) {
@@ -370,10 +383,10 @@ export function createCanvasStore({ now = () => Date.now(), createNonce = () => 
 
   function current(sessionId) {
     const item = entry(sessionId)
-    return { version: item.version, xml: item.xml, appliedVersion: item.appliedVersion, attached: item.attached }
+    return { version: item.version, xml: item.xml, appliedVersion: item.appliedVersion, attached: isAttached(item) }
   }
 
-  return { write, commit, restore, read, setAttached, requestScreenshot, resolveScreenshot, pendingScreenshot, current }
+  return { write, commit, restore, read, requestScreenshot, resolveScreenshot, pendingScreenshot, current }
 }
 ```
 
