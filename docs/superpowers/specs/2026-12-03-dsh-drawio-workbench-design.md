@@ -49,6 +49,7 @@ B 的收益（版本历史、跨端共享画布）留作后续评估。
 | 应用**不发 CORS 头**；`/api/*` 受 `x-origin-secret` / `x-access-code` 约束（`proxy.ts`、`lib/access-code.ts`） | 读码 | 面板不能直接 fetch 8020，必须经宿主 |
 | draw.io embed 协议：`{action:'load'|'configure'}` 出，`{event:'init'|'configure'|'load'|'autosave'|'export'}` 回 | `components/canvas/drawio-frame.tsx` | 面板照抄这套已验证的握手 |
 | 上游 `@next-ai-drawio/mcp-server`（Apache-2.0，已发布 npm）导出 `prepareNewDiagram` / `editDiagram` / `getDiagramGuide` / `getShapeLibrary` | `packages/mcp-server/src/*.ts` | 绘图规则不重写，助手画图质量与 8020 应用一致 |
+| 上游引擎的 XML 工具依赖全局 `DOMParser` / `XMLSerializer`，调用前必须 `installDomPolyfill()` | 实测：不装垫片会抛 `DOMParser is not defined` | 引擎适配层先装垫片 |
 | 宿主工具的 `execute(args, exec)` 中 `exec.agent.session.id` 是当前会话 | `packages/dsh-desktop-enterprise/work-resources.js` | 工具能定位"这张画布" |
 | `ctx.systemPrompt.context({name, order, text: ({scope}) => …})` 可按会话注入系统提示 | 同上 | 把 XML 规则喂给助手 |
 | 客户端 `service.currentSession()` 返回当前主视图保留的会话 | `packages/dsh-desktop-workbenches/client.js` | 面板知道该显示哪张画布 |
@@ -137,7 +138,8 @@ export const Config = Schema.object({
   editorPath: Schema.string().default('/drawio/index.html').description('draw.io 编辑器页面路径'),
   editorLang: Schema.string().default('zh').description('draw.io 界面语言'),
   pollIntervalMs: Schema.number().default(600).min(200).max(5000).description('画布轮询间隔（毫秒）'),
-  persist: Schema.boolean().default(false).description('是否把画布按会话落盘'),
+  confirmTimeoutMs: Schema.number().default(5000).min(0).max(30000).description('等面板确认加载的最长等待（毫秒）'),
+  persist: Schema.boolean().default(false).description('是否把画布按会话落盘，重启后不丢'),
 })
 ```
 
@@ -160,7 +162,11 @@ export const Config = Schema.object({
 | --- | --- |
 | `write(sessionId, xml)` | 助手写入：`version++`，`xml = 新值`，返回新 `version` |
 | `commit(sessionId, version, xml)` | 浏览器回传：**仅当 `version === store.version` 才接受**（过期回传丢弃）；接受后 `appliedVersion = version`、`xml = 浏览器内容` |
+| `restore(sessionId, xml)` | 进程重启后从磁盘恢复：版本号从 1 起算，`appliedVersion` 为 0（面板还没确认） |
 | `read(sessionId, since)` | 面板拉取；`since >= version` 时只回版本号不带 XML |
+
+每次 `write` / `commit` / `restore` 后触发 `onChange(sessionId, item)` 回调，落盘由宿主实现；
+回调抛错不影响画布本身。
 
 `persist: true` 时额外写 `root/canvases/<sessionId>.xml`，进程重启后恢复。
 
@@ -191,7 +197,8 @@ export const Config = Schema.object({
 | `dsh_drawio_display` | `{xml, type?}` | `prepareNewDiagram(xml, {}, type)` 校验并组装成 `<mxfile>`；成功则 `write` 到仓库 |
 | `dsh_drawio_edit` | `{operations:[{operation, cell_id?, new_xml?}]}` | `editDiagram(currentXml, operations, { page_index: 0 })`；`delete` 自动级联子单元与边 |
 | `dsh_drawio_get` | `{}` | 返回当前 XML 与单元统计 |
-| `dsh_drawio_screenshot` | `{}` | 请求面板导出 PNG，回传图片内容块 |
+| `dsh_drawio_inspect` | `{}` | 返回从 XML 算出的结构报告：图形数、连线、标签、包围盒、互相压住的图形 |
+| `dsh_drawio_screenshot` | `{}` | 请求面板导出 PNG，回传导出结果与结构统计（PNG 本身显示给用户） |
 | `dsh_drawio_guide` | `{type}` | `getDiagramGuide(type)` |
 | `dsh_drawio_shapes` | `{library}` | `getShapeLibrary(library)` |
 
@@ -204,8 +211,16 @@ export const Config = Schema.object({
 - `dsh_drawio_display` / `dsh_drawio_edit` 写入后，若该会话 `attached` 为真，最多等 5 s
   面板确认加载（轮询仓库的 `appliedVersion`），把"已加载 / 未确认"如实写进返回值；
   `attached` 为假则不等，立即返回。
-- `dsh_drawio_screenshot` 的图片内容块（`{type:'image'}`）是否被 harness 接受**需实测确认**；
-  不接受时降级为返回文字说明，不让工具整体失败。
+- 上游引擎的 XML 工具用全局 `DOMParser` / `XMLSerializer`，调用前必须先执行
+  `installDomPolyfill()`（`@next-ai-drawio/mcp-server/dist/dom.js`），否则
+  `DOMParser is not defined`。
+
+**与初稿的一处偏离**（2026-12-03 实测后修订）：初稿写「`dsh_drawio_screenshot` 回传图片内容块」。
+本机 harness 的图片块是 `{type:'image', attachment: ImageAttachmentRef}`
+（`dsh-llm/lib/types/types.d.ts:61`），需要部署级 attachment 服务，Profile 里没有可注入的
+`attachments` 服务；而把 PNG base64 塞进模型上下文会消耗数万 token。因此截图工具改为只返回
+文本报告与结构统计，PNG 交给**用户**看（面板预览 + 工具栏下载）；助手自查改用
+`dsh_drawio_inspect` 的结构报告。代价是助手看不到像素。
 
 ### 6.5 系统提示
 
