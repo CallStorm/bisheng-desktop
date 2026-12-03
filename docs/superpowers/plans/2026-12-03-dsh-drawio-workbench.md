@@ -1476,6 +1476,8 @@ Expected: PASS — 9 个新增测试通过
   的 `read()`（`sessionBindings[会话 id]` 存的是工作台身份 `local-workbenches/dsh-drawio-workbench`），
   不用「面板是否可见」反推。`text` 回调是同步的、归属读取是异步的，所以用 `system-prompt/prepare`
   （在上下文解析之前 await 完）把归属读回来缓存，再由 `text` 回调判断
+- 配置：`root` 由 `cordis.patch.yml` 注入（插件数据目录），要在 `Config` 里声明
+- 落盘：会话 id 会拼进文件路径，落盘前必须用 Task 1 的 `isSessionId` 收窄
 
 - [ ] **Step 1: 写 `index.js`**
 
@@ -1483,7 +1485,7 @@ Expected: PASS — 9 个新增测试通过
 import Schema from '@deepseek-ai/schemastery'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createCanvasStore } from './lib/canvas-store.js'
+import { createCanvasStore, isSessionId } from './lib/canvas-store.js'
 import { createEngine } from './lib/drawio-engine.js'
 import { registerDrawioTools, toolDescriptions } from './lib/drawio-tools.js'
 import { registerCanvasRoutes } from './lib/canvas-routes.js'
@@ -1491,6 +1493,7 @@ import { registerCanvasRoutes } from './lib/canvas-routes.js'
 export const name = 'dsh-drawio-workbench'
 export const inject = ['connection', 'tools', 'systemPrompt']
 export const Config = Schema.object({
+  root: Schema.string().description('插件数据目录，由 cordis.patch.yml 注入'),
   editorBase: Schema.string().default('http://10.73.2.11:8020').description('draw.io 编辑器服务地址'),
   editorPath: Schema.string().default('/drawio/index.html').description('draw.io 编辑器页面路径'),
   editorLang: Schema.string().default('zh').description('draw.io 界面语言'),
@@ -1533,11 +1536,14 @@ function createPersistence(root, enabled, ctx) {
         return readdirSync(dir)
           .filter((name) => name.endsWith('.xml'))
           .map((name) => name.slice(0, -4))
+          .filter((sessionId) => isSessionId(sessionId))
       } catch {
         return []
       }
     },
     restore(sessionId) {
+      // 会话 id 会拼进落盘路径，必须先收窄。
+      if (!isSessionId(sessionId)) return null
       try {
         return readFileSync(join(dir, `${sessionId}.xml`), 'utf8') || null
       } catch {
@@ -1545,6 +1551,10 @@ function createPersistence(root, enabled, ctx) {
       }
     },
     save(sessionId, xml) {
+      if (!isSessionId(sessionId)) {
+        logError(ctx, `会话标识不合法，不落盘：${sessionId}`)
+        return
+      }
       try {
         writeFileSync(join(dir, `${sessionId}.xml`), xml, 'utf8')
       } catch (error) {
