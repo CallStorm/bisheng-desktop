@@ -725,6 +725,9 @@ Expected: PASS — 3 个新增测试通过
     `notes` / `fixes` **不能** required —— 失败路径只返回 `{ ok: false, error }`，
     带上 required 会被工具输出校验判成 `missing required property` 直接抛错，
     失败信息反而送不到助手
+  - 其它工具的输出 schema 也必须接受 `{ ok: false, error }`：工具测试直接调 `execute`，
+    绕过了输出校验，所以要单独用 `validateJsonSchemaValue` 把失败路径对着编译后的
+    `tool.output.schema` 验一遍
 
 - [ ] **Step 1: 写失败的测试 `test/drawio-tools.test.js`**
 
@@ -733,6 +736,7 @@ Expected: PASS — 3 个新增测试通过
 ```js
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { validateJsonSchemaValue } from '@deepseek-ai/dsh-tools'
 import { createCanvasStore } from '../lib/canvas-store.js'
 import { createEngine } from '../lib/drawio-engine.js'
 import { registerDrawioTools } from '../lib/drawio-tools.js'
@@ -760,6 +764,14 @@ test('注册七个工具', () => {
     'dsh_drawio_screenshot',
     'dsh_drawio_shapes',
   ])
+})
+
+test('每个工具的输出 schema 都接受失败路径', () => {
+  const { byName } = harness()
+  for (const tool of byName.values()) {
+    const errors = validateJsonSchemaValue(tool.output.schema, { ok: false, error: 'boom' }, 'value')
+    assert.deepEqual(errors, [], `${tool.name} 不接受失败路径：${errors.join('；')}`)
+  }
 })
 
 test('display 把图写进画布仓库', async () => {
@@ -1143,7 +1155,7 @@ export function registerDrawioTools(ctx, { store, engine, config }) {
 - [ ] **Step 5: 运行测试确认通过**
 
 Run: `cd "C:/Users/Administrator/Desktop/bisheng-xx/workbenches/dsh-drawio-workbench" && npm test`
-Expected: PASS — 11 个新增测试通过
+Expected: PASS — 12 个新增测试通过
 
 - [ ] **Step 6: 版本号 +1 并打包**
 
