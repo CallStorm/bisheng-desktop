@@ -721,6 +721,10 @@ Expected: PASS — 3 个新增测试通过
   - `registerDrawioTools(ctx: object, deps: {store: CanvasStore, engine: DrawioEngine, config: object}): void`
   - `toolDescriptions(): {display: string, edit: string}` — 供系统提示复用
   - 工具名：`dsh_drawio_display`、`dsh_drawio_edit`、`dsh_drawio_get`、`dsh_drawio_inspect`、`dsh_drawio_screenshot`、`dsh_drawio_guide`、`dsh_drawio_shapes`
+  - 输出 schema 的约定：`ok` 必须 required（成功与失败两条路径都返回它）；
+    `notes` / `fixes` **不能** required —— 失败路径只返回 `{ ok: false, error }`，
+    带上 required 会被工具输出校验判成 `missing required property` 直接抛错，
+    失败信息反而送不到助手
 
 - [ ] **Step 1: 写失败的测试 `test/drawio-tools.test.js`**
 
@@ -952,8 +956,8 @@ export function registerDrawioTools(ctx, { store, engine, config }) {
       ok: { type: 'boolean', required: true },
       version: { type: 'number' },
       loaded: { type: 'boolean' },
-      notes: { type: 'array', required: true, items: { type: 'string' } },
-      fixes: { type: 'array', required: true, items: { type: 'string' } },
+      notes: { type: 'array', items: { type: 'string' } },
+      fixes: { type: 'array', items: { type: 'string' } },
       message: { type: 'string' },
       error: { type: 'string' },
     } }, render: (_args, value) => textBlocks(value) },
@@ -996,8 +1000,8 @@ export function registerDrawioTools(ctx, { store, engine, config }) {
       version: { type: 'number' },
       loaded: { type: 'boolean' },
       applied: { type: 'number' },
-      notes: { type: 'array', required: true, items: { type: 'string' } },
-      fixes: { type: 'array', required: true, items: { type: 'string' } },
+      notes: { type: 'array', items: { type: 'string' } },
+      fixes: { type: 'array', items: { type: 'string' } },
       message: { type: 'string' },
       error: { type: 'string' },
     } }, render: (_args, value) => textBlocks(value) },
@@ -1092,6 +1096,7 @@ export function registerDrawioTools(ctx, { store, engine, config }) {
       if (!data) return { ok: false, error: '截图超时，面板没有在 10 秒内返回画布。' }
       return {
         ok: true,
+        // 面板回传的是裸 base64（没有 data: 前缀），长度乘 3/4 约等于 PNG 字节数。
         bytes: Math.floor((data.length * 3) / 4),
         report: inspectDiagram(store.current(sessionId).xml),
         message: '画布已导出成 PNG 并显示给用户。',
@@ -1453,6 +1458,12 @@ Expected: PASS — 9 个新增测试通过
 **Interfaces:**
 - Consumes: Task 1 的 `createCanvasStore`、Task 2 的 `createEngine`、Task 4 的 `registerDrawioTools`、Task 5 的 `registerCanvasRoutes`
 - Produces: DSH 插件入口 `apply(ctx, config)`
+- 依赖的服务：`tools`（注册工具）、`systemPrompt`（注入绘图提示）—— 两者都要写进 `export const inject`，
+  否则插件可能先于这两个服务激活，`ctx.tools.register` 会炸、`ctx.systemPrompt` 会静默为空
+- 会话归属：绘图提示只注入绑定到本工作台的会话。归属读只读服务 `desktopWorkbenchOwnership`
+  的 `read()`（`sessionBindings[会话 id]` 存的是工作台身份 `local-workbenches/dsh-drawio-workbench`），
+  不用「面板是否可见」反推。`text` 回调是同步的、归属读取是异步的，所以用 `system-prompt/prepare`
+  （在上下文解析之前 await 完）把归属读回来缓存，再由 `text` 回调判断
 
 - [ ] **Step 1: 写 `index.js`**
 
@@ -1466,7 +1477,7 @@ import { registerDrawioTools, toolDescriptions } from './lib/drawio-tools.js'
 import { registerCanvasRoutes } from './lib/canvas-routes.js'
 
 export const name = 'dsh-drawio-workbench'
-export const inject = ['connection']
+export const inject = ['connection', 'tools', 'systemPrompt']
 export const Config = Schema.object({
   editorBase: Schema.string().default('http://10.73.2.11:8020').description('draw.io 编辑器服务地址'),
   editorPath: Schema.string().default('/drawio/index.html').description('draw.io 编辑器页面路径'),
@@ -1477,6 +1488,10 @@ export const Config = Schema.object({
 })
 
 const LOG_TAG = '[AI 绘图]'
+// 本工作台在桌面工作台目录里的身份：仓库地址小写后的 owner/repo。
+// 桌面把会话绑定到工作台时记的就是这个字符串。
+const WORKBENCH_IDENTITY = 'local-workbenches/dsh-drawio-workbench'
+const PROMPT_CONTEXT_NAME = 'desktop:drawio-workbench'
 
 function logInfo(ctx, message) {
   const text = `${LOG_TAG} ${message}`
@@ -1527,6 +1542,49 @@ function createPersistence(root, enabled, ctx) {
   }
 }
 
+/**
+ * 会话归属：只有绑定到本工作台的会话才注入绘图工作流。
+ * 归属来自宿主持久化的 desktopWorkbenchOwnership（会话 id → 工作台身份），
+ * 不靠「面板现在可见」反推 —— 面板关掉时会话仍然属于这里。
+ * text 回调是同步的、读归属是异步的，所以归属在 system-prompt/prepare
+ * （上下文解析之前 await 完）里读一次，缓存下来给 text 用。
+ */
+function createOwnershipGate(ctx) {
+  const owned = new Map()
+  let warned = false
+
+  async function refresh(sessionId) {
+    const service = ctx.reflect.get('desktopWorkbenchOwnership')
+    if (!service) {
+      if (!warned) {
+        warned = true
+        logError(ctx, '读不到 desktopWorkbenchOwnership，本工作台的绘图提示不会注入任何会话', null)
+      }
+      owned.set(sessionId, false)
+      return false
+    }
+    let state
+    try {
+      state = await service.read()
+    } catch (error) {
+      logError(ctx, '读取工作台归属失败', error)
+      owned.set(sessionId, false)
+      return false
+    }
+    const result = state?.sessionBindings?.[sessionId] === WORKBENCH_IDENTITY
+    owned.set(sessionId, result)
+    while (owned.size > 64) owned.delete(owned.keys().next().value)
+    return result
+  }
+
+  return {
+    refresh,
+    owns(sessionId) {
+      return owned.get(sessionId) === true
+    },
+  }
+}
+
 export function apply(ctx, config) {
   const persistence = createPersistence(config?.root, config?.persist === true, ctx)
   const store = createCanvasStore({
@@ -1544,12 +1602,21 @@ export function apply(ctx, config) {
   registerCanvasRoutes(ctx, { store, config })
   registerDrawioTools(ctx, { store, engine, config })
 
-  ctx.systemPrompt?.context?.({
-    name: 'desktop:drawio-workbench',
+  // 归属是异步读的，而上下文的 text 回调是同步的：在上下文解析之前先把归属读回来。
+  const ownership = createOwnershipGate(ctx)
+  ctx.on('system-prompt/prepare', async (context) => {
+    const sessionId = context?.scope?.session?.id
+    if (!sessionId) return
+    await ownership.refresh(sessionId)
+  })
+
+  ctx.systemPrompt.context({
+    name: PROMPT_CONTEXT_NAME,
     order: 120,
     text: ({ scope }) => {
       const sessionId = scope?.session?.id
       if (!sessionId) return ''
+      if (!ownership.owns(sessionId)) return ''
       const descriptions = toolDescriptions()
       return [
         '你在「AI 绘图」工作台里。用户想画图时：',
@@ -1594,6 +1661,11 @@ Expected: 输出 `ok dsh-drawio-workbench function`
 **Interfaces:**
 - Consumes: `/api/drawio-workbench/config`、`/api/drawio-workbench/canvas`、`/api/drawio-workbench/screenshot`
 - Produces: DSH 客户端模块，注册工作台「AI 绘图」
+- 导出协议（已对 10.73.2.11 上部署的 `EditorUi.js` 逐行核对）：
+  - 请求发 `{action: 'export', format, message: <标记>}`；
+  - draw.io 把整个请求原样回显在 `data.message` 里，所以回包里的 `data.message.message` 就是这次导出的标记；
+  - `spinKey` 只是转圈提示的文案 key，不会被回显，不能拿它当标记；
+  - `data.data` 是完整的 `data:image/png;base64,...`，传给宿主前要拆掉前缀（裸 base64）
 
 - [ ] **Step 1: 写 `client.js`**
 
@@ -1605,6 +1677,8 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const API = '/api/drawio-workbench'
     const REPOSITORY = 'https://github.com/local-workbenches/dsh-drawio-workbench'
+    // draw.io 回传的 PNG 是完整的 data URL，拆出裸 base64 再传给宿主。
+    const PNG_DATA_PREFIX = 'data:image/png;base64,'
 
     const css = `
       .dwRoot{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;width:100%;box-sizing:border-box;background:var(--dsw-alias-bg-layer-1,#f4f5f7);color:var(--dsw-alias-label-primary,#1c2430)}
@@ -1630,7 +1704,7 @@ window.__ModuleLoader__.load({
       const lastVersionRef = React.useRef(0)
       const pendingVersionRef = React.useRef(0)
       const screenshotRef = React.useRef(null)
-      const userExportRef = React.useRef(false)
+      const userExportRef = React.useRef('')
 
       const send = React.useCallback((action, payload) => {
         const frame = frameRef.current
@@ -1706,7 +1780,7 @@ window.__ModuleLoader__.load({
               }
               if (data.screenshot && screenshotRef.current?.nonce !== data.screenshot.nonce) {
                 screenshotRef.current = data.screenshot
-                send('export', { format: data.screenshot.format, spinKey: data.screenshot.nonce })
+                send('export', { format: data.screenshot.format, message: data.screenshot.nonce })
               }
             }
           } catch (error) {
@@ -1737,23 +1811,28 @@ window.__ModuleLoader__.load({
           } else if (data.event === 'autosave') {
             submit(typeof data.xml === 'string' ? data.xml : '')
           } else if (data.event === 'export') {
+            // draw.io 把整个请求原样回显在 message 里，请求里的 message 就是这次导出的标记，
+            // 靠它区分「用户点的导出」和「助手要的截图」。
+            const tag = typeof data.message?.message === 'string' ? data.message.message : ''
             const payload = typeof data.data === 'string' ? data.data : ''
-            if (userExportRef.current) {
-              userExportRef.current = false
+            // 回的是完整 data URL，拆出裸 base64 再用。
+            const base64 = payload.startsWith(PNG_DATA_PREFIX) ? payload.slice(PNG_DATA_PREFIX.length) : payload
+            if (userExportRef.current && userExportRef.current === tag) {
+              userExportRef.current = ''
               const link = document.createElement('a')
-              link.href = `data:image/png;base64,${payload}`
+              link.href = `data:image/png;base64,${base64}`
               link.download = 'drawio-diagram.png'
               link.click()
             } else {
               const request = screenshotRef.current
-              if (request) {
+              if (request && request.nonce === tag) {
                 fetch(`${API}/screenshot`, {
                   method: 'POST',
                   headers: { 'content-type': 'application/json' },
-                  body: JSON.stringify({ session: sessionRef.current, nonce: request.nonce, format: request.format, data: payload }),
+                  body: JSON.stringify({ session: sessionRef.current, nonce: request.nonce, format: request.format, data: base64 }),
                 }).then(() => { screenshotRef.current = null }).catch(() => {})
               }
-              setExportPreview(payload ? `data:image/png;base64,${payload}` : null)
+              setExportPreview(base64 ? `data:image/png;base64,${base64}` : null)
             }
           }
         }
@@ -1762,8 +1841,9 @@ window.__ModuleLoader__.load({
       }, [config, send, submit])
 
       const exportPng = React.useCallback(() => {
-        userExportRef.current = true
-        send('export', { format: 'png', spinKey: `user-${Date.now()}` })
+        const tag = `user-${Date.now()}`
+        userExportRef.current = tag
+        send('export', { format: 'png', message: tag })
       }, [send])
 
       const startConversation = React.useCallback(() => {
