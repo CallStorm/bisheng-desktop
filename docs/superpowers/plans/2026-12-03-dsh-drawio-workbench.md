@@ -1879,10 +1879,14 @@ window.__ModuleLoader__.load({
 
       const submit = React.useCallback((xml) => {
         const session = sessionRef.current
-        // 版本号 0 表示画布上还没有助手写过的内容（编辑器刚打开时的空文档），
-        // 这时回传会把空画布当成内容写回仓库。
-        if (!session || pendingVersionRef.current <= 0) return
+        if (!session) return
         if (typeof xml !== 'string' || !xml) return
+        // 不用「版本号为 0 就丢掉」这条规则：编辑器在 load 的时候就把当前内容设成了
+        // 自动保存的基线（部署版 EditorUi.js:28777 的 lastData = getData()），
+        // 加载本身不会触发一次自动保存，所以根本不存在「空文档回传」这回事。
+        // 真的按版本号 0 挡掉，用户在助手第一次落笔之前手画的那些改动就永远送不进仓库，
+        // 助手后面的 edit 就不是在用户改完的结果上改（规格 §8 的规则）。
+        // 版本对不对由仓库判：过期回传（版本号与仓库当前版本不一致）一律丢弃。
         fetch(`${API}/canvas`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
