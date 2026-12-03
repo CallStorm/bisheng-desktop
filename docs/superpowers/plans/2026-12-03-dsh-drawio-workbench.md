@@ -728,6 +728,8 @@ Expected: PASS — 3 个新增测试通过
   - 其它工具的输出 schema 也必须接受 `{ ok: false, error }`：工具测试直接调 `execute`，
     绕过了输出校验，所以要单独用 `validateJsonSchemaValue` 把失败路径对着编译后的
     `tool.output.schema` 验一遍
+  - 助手写进来的画布也要守 8 MB 上限（和浏览器回传那条路径一致）：
+    画布会按会话落盘，没有上限的话一张超大的图就能把 Profile 撑爆
 
 - [ ] **Step 1: 写失败的测试 `test/drawio-tools.test.js`**
 
@@ -792,6 +794,13 @@ test('display 遇到非法 XML 时不写入并把错误退回', async () => {
   const result = await tool.execute({ xml: '<mxCell id="0" value="x" x="0" y="0" w="10" h="10"/>' }, exec('s1'))
   assert.equal(result.ok, false)
   assert.equal(typeof result.error, 'string')
+  assert.equal(store.current('s1').version, 0)
+})
+
+test('display 拒绝超过 8 MB 的画布', async () => {
+  const { byName, store } = harness()
+  const huge = `<mxCell id="2" value="${'x'.repeat(9 * 1024 * 1024)}" style="rounded=1;" x="40" y="40" w="120" h="60"/>`
+  await assert.rejects(() => byName.get('dsh_drawio_display').execute({ xml: huge }, exec('s1')), /8 MB/)
   assert.equal(store.current('s1').version, 0)
 })
 
@@ -936,6 +945,16 @@ function requireSession(exec) {
   return sessionId
 }
 
+// 助手写进来的画布和浏览器回传的一样有上限：画布会按会话落盘，
+// 没有上限的话一张超大的图就能把 Profile 撑爆。
+const MAX_XML_BYTES = 8 * 1024 * 1024
+
+function assertXmlSize(xml) {
+  if (Buffer.byteLength(String(xml ?? ''), 'utf8') > MAX_XML_BYTES) {
+    throw new Error('画布内容超过 8 MB 上限，请画小一点或分多张。')
+  }
+}
+
 function textBlocks(value) {
   return [{ type: 'text', text: JSON.stringify(value) }]
 }
@@ -978,6 +997,7 @@ export function registerDrawioTools(ctx, { store, engine, config }) {
     presentCall: (args) => ({ card: 'generic', kind: 'search', title: 'AI 绘图', rawInput: args }),
     async execute(args, exec) {
       const sessionId = requireSession(exec)
+      assertXmlSize(args.xml)
       const prepared = engine.prepareDiagram(args.xml, args.type)
       if (!prepared.ok) return { ok: false, error: prepared.error }
       const version = store.write(sessionId, prepared.xml)
@@ -1026,6 +1046,7 @@ export function registerDrawioTools(ctx, { store, engine, config }) {
       if (!current.xml) {
         return { ok: false, error: '画布还是空的，先用 dsh_drawio_display 画一张图，再用这个工具修改。' }
       }
+      assertXmlSize(current.xml)
       const edited = engine.editDiagram(current.xml, args.operations)
       if (!edited.ok) {
         return { ok: false, error: edited.errors.join('；') || (edited.pageError ? '画布页面解析失败。' : '修改失败。') }
@@ -1155,7 +1176,7 @@ export function registerDrawioTools(ctx, { store, engine, config }) {
 - [ ] **Step 5: 运行测试确认通过**
 
 Run: `cd "C:/Users/Administrator/Desktop/bisheng-xx/workbenches/dsh-drawio-workbench" && npm test`
-Expected: PASS — 12 个新增测试通过
+Expected: PASS — 13 个新增测试通过
 
 - [ ] **Step 6: 版本号 +1 并打包**
 
