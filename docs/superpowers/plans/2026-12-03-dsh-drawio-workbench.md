@@ -705,7 +705,7 @@ Expected: PASS — 3 个新增测试通过
 
 - [ ] **Step 5: 版本号 +1 并打包**
 
-`version` 改为 `0.1.2`，`npm pack --pack-destination "C:/Users/Administrator/Desktop/bisheng-xx/workbenches"`，产出 `dsh-drawio-workbench-0.1.2.tgz`
+`version` 改为 `0.1.3`，`npm pack --pack-destination "C:/Users/Administrator/Desktop/bisheng-xx/workbenches"`，产出 `dsh-drawio-workbench-0.1.3.tgz`
 
 ---
 
@@ -1180,7 +1180,7 @@ Expected: PASS — 13 个新增测试通过
 
 - [ ] **Step 6: 版本号 +1 并打包**
 
-`version` 改为 `0.1.3`，`npm pack --pack-destination "C:/Users/Administrator/Desktop/bisheng-xx/workbenches"`，产出 `dsh-drawio-workbench-0.1.3.tgz`
+`version` 改为 `0.1.4`，`npm pack --pack-destination "C:/Users/Administrator/Desktop/bisheng-xx/workbenches"`，产出 `dsh-drawio-workbench-0.1.4.tgz`
 
 ---
 
@@ -1479,7 +1479,7 @@ Expected: PASS — 9 个新增测试通过
 
 - [ ] **Step 6: 版本号 +1 并打包**
 
-`version` 改为 `0.1.4`，`npm pack --pack-destination "C:/Users/Administrator/Desktop/bisheng-xx/workbenches"`，产出 `dsh-drawio-workbench-0.1.4.tgz`
+`version` 改为 `0.1.5`，`npm pack --pack-destination "C:/Users/Administrator/Desktop/bisheng-xx/workbenches"`，产出 `dsh-drawio-workbench-0.1.5.tgz`
 
 ---
 
@@ -1692,7 +1692,7 @@ Expected: 输出 `ok dsh-drawio-workbench function`
 
 - [ ] **Step 3: 版本号 +1 并打包**
 
-`version` 改为 `0.1.5`，`npm pack --pack-destination "C:/Users/Administrator/Desktop/bisheng-xx/workbenches"`，产出 `dsh-drawio-workbench-0.1.5.tgz`
+`version` 改为 `0.1.6`，`npm pack --pack-destination "C:/Users/Administrator/Desktop/bisheng-xx/workbenches"`，产出 `dsh-drawio-workbench-0.1.6.tgz`
 
 ---
 
@@ -1955,7 +1955,7 @@ Expected: 无输出（语法正确）
 
 - [ ] **Step 3: 版本号 +1 并打包**
 
-`version` 改为 `0.1.6`，`npm pack --pack-destination "C:/Users/Administrator/Desktop/bisheng-xx/workbenches"`，产出 `dsh-drawio-workbench-0.1.6.tgz`
+`version` 改为 `0.1.7`，`npm pack --pack-destination "C:/Users/Administrator/Desktop/bisheng-xx/workbenches"`，产出 `dsh-drawio-workbench-0.1.7.tgz`
 
 ---
 
@@ -2026,7 +2026,7 @@ MIT 许可证，版权行写 `Copyright (c) 2026 呼总`。完整 MIT 文本。
 ```bash
 cd "C:/Users/Administrator/Desktop/bisheng-xx/workbenches/dsh-drawio-workbench"
 npm pack --pack-destination "C:/Users/Administrator/Desktop/bisheng-xx/workbenches"
-tar -tzf "C:/Users/Administrator/Desktop/bisheng-xx/workbenches/dsh-drawio-workbench-0.1.6.tgz"
+tar -tzf "C:/Users/Administrator/Desktop/bisheng-xx/workbenches/dsh-drawio-workbench-0.1.7.tgz"
 ```
 
 Expected: 包含 `package/package.json`、`package/index.js`、`package/client.js`、`package/cordis.patch.yml`、`package/lib/*.js`、`package/README.md`、`package/LICENSE`；**不含** `node_modules`、`.tgz`、`test/`。
@@ -2035,7 +2035,7 @@ Expected: 包含 `package/package.json`、`package/index.js`、`package/client.j
 
 - [ ] **Step 4: 版本号 +1 并打包**
 
-`version` 改为 `0.1.7`，`npm pack --pack-destination "C:/Users/Administrator/Desktop/bisheng-xx/workbenches"`，产出 `dsh-drawio-workbench-0.1.7.tgz`（部署用这个）
+`version` 改为 `0.1.8`，`npm pack --pack-destination "C:/Users/Administrator/Desktop/bisheng-xx/workbenches"`，产出 `dsh-drawio-workbench-0.1.8.tgz`（部署用这个）
 
 ---
 
@@ -2068,8 +2068,8 @@ import { publishInstalledGeneration } from 'file:///C:/Users/Administrator/Deskt
 const dshHome = 'C:/Users/Administrator/AppData/Roaming/bisheng/harness'
 const profile = 'web'
 const pluginName = 'dsh-drawio-workbench'
-const version = '0.1.7'
-const tgz = 'C:/Users/Administrator/Desktop/bisheng-xx/workbenches/dsh-drawio-workbench-0.1.7.tgz'
+const version = '0.1.8'
+const tgz = 'C:/Users/Administrator/Desktop/bisheng-xx/workbenches/dsh-drawio-workbench-0.1.8.tgz'
 
 const result = await installGeneration({
   dshHome,
@@ -2096,7 +2096,7 @@ console.log('desired:', next.join(', '))
 - [ ] **Step 3: 运行脚本**
 
 Run: `node "C:/Users/Administrator/AppData/Roaming/orca/chat-scratch/1a71e04f75d7685837a5fd542babea15/deploy-drawio.mjs"`
-Expected: `install: true dsh-drawio-workbench+0.1.7+<hash>`，`desired:` 列出三个 generation（含既有的两个工作台）
+Expected: `install: true dsh-drawio-workbench+0.1.8+<hash>`，`desired:` 列出三个 generation（含既有的两个工作台）
 
 若 `installGeneration` 失败且提示 npm registry 不可达，说明 `@next-ai-drawio/mcp-server` 拉不下来。此时按 Task 2 Step 4 的回退思路，把它需要的 `dist` 子集 vendor 进插件（放进 `lib/vendor/`），并把 `package.json` 的依赖去掉，再重新打包部署。
 
@@ -2104,7 +2104,7 @@ Expected: `install: true dsh-drawio-workbench+0.1.7+<hash>`，`desired:` 列出�
 
 ```bash
 ls "C:/Users/Administrator/AppData/Roaming/bisheng/harness/profiles/.generations/live/"
-cat "C:/Users/Administrator/AppData/Roaming/bisheng/harness/profiles/.generations/live/dsh-drawio-workbench+0.1.7+"/generation.json
+cat "C:/Users/Administrator/AppData/Roaming/bisheng/harness/profiles/.generations/live/dsh-drawio-workbench+0.1.8+"/generation.json
 ls "C:/Users/Administrator/AppData/Roaming/bisheng/harness/profiles/web/node_modules/dsh-drawio-workbench/"
 ```
 
