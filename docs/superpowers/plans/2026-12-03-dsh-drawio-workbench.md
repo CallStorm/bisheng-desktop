@@ -1769,7 +1769,11 @@ export function apply(ctx, config) {
 
   ctx.systemPrompt.context({
     name: PROMPT_CONTEXT_NAME,
-    order: 120,
+    // 120 是宿主保留给 subagent 委派那段的位置（dsh-system-prompt 的 CONTEXT_ORDERS：
+    // SANDBOX_POLICY 110 / APPROVAL_POLICY 115 / SUBAGENT_DELEGATION 120）。
+    // 撞号不会报错，但两条上下文的先后就变成「谁先注册谁在前」，不稳。
+    // 125 是宿主三个保留位之后、工具段（1000 起）之前的空位。
+    order: 125,
     text: ({ scope }) => {
       const sessionId = scope?.session?.id
       if (!sessionId) return ''
