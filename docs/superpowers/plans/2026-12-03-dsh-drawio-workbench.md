@@ -580,7 +580,10 @@ Expected: `dsh-drawio-workbench-0.1.1.tgz`
 **Interfaces:**
 - Consumes: `@next-ai-drawio/mcp-server/dist/dom.js` 的 `installDomPolyfill`
 - Produces:
-  - `inspectDiagram(xml: string): {cells: number, shapes: number, edges: number, labels: string[], connections: string[], overlaps: string[][], bounds: {minX, minY, maxX, maxY} | null}`
+  - `inspectDiagram(xml: string): {isCanvas: boolean, page: string, cells: number, shapes: number, edges: number, labels: string[], connections: string[], overlaps: string[][], bounds: {minX, minY, maxX, maxY} | null}`
+    - 只统计第 1 页（引擎的编辑也是按 `page_index: 0` 做的）
+    - `isCanvas` 用来区分「画布是空的」和「这份 XML 根本不是一张画布」
+    - 包围盒与重叠用的是绝对坐标：子单元的坐标是相对父容器的，要叠上父容器的偏移
 
 - [ ] **Step 1: 写失败的测试 `test/drawio-inspect.test.js`**
 
@@ -653,6 +656,31 @@ test('inspectDiagram 不把没有几何信息的图形算成连线', () => {
   assert.equal(report.shapes, 0)
   assert.equal(report.edges, 1)
 })
+
+test('inspectDiagram 把子单元的坐标叠上父容器的偏移', () => {
+  const report = inspectDiagram(`<mxfile><diagram name="Page-1" id="p"><mxGraphModel><root>
+    <mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="2" value="容器" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="100" y="100" width="300" height="200" as="geometry"/></mxCell>
+    <mxCell id="3" value="子" style="rounded=1;" vertex="1" parent="2"><mxGeometry x="20" y="30" width="100" height="50" as="geometry"/></mxCell>
+  </root></mxGraphModel></diagram></mxfile>`)
+  assert.deepEqual(report.bounds, { minX: 100, minY: 100, maxX: 400, maxY: 300 })
+  assert.deepEqual(report.overlaps, [])
+})
+
+test('inspectDiagram 分得清写坏的画布和空画布', () => {
+  const broken = inspectDiagram('<mxfile><diagram><mxCell id=')
+  assert.equal(broken.isCanvas, false)
+  const blank = inspectDiagram('<mxfile><diagram name="Page-1"><mxGraphModel><root/></mxGraphModel></diagram></mxfile>')
+  assert.equal(blank.isCanvas, true)
+  assert.equal(blank.cells, 0)
+})
+
+test('inspectDiagram 在报告里带上页名', () => {
+  const report = inspectDiagram(`<mxfile><diagram name="Page-1" id="p"><mxGraphModel><root>
+    <mxCell id="0"/><mxCell id="1" parent="0"/>
+  </root></mxGraphModel></diagram></mxfile>`)
+  assert.equal(report.page, 'Page-1')
+})
 ```
 
 - [ ] **Step 2: 运行测试确认失败**
@@ -672,6 +700,8 @@ const OVERLAP_TOLERANCE = 4
  * linkedom 不解码属性里的 XML 实体：画布上引擎写的标签是
  * value="&lt;div&gt;开始&lt;/div&gt;"，不解码的话助手看到的是一串实体，
  * 去掉标签的正则也不会命中。&amp; 必须最后解，否则 &amp;lt; 会被解两次。
+ * 数值实体那两个分支是防御性的：linkedom 自己会先解（解不出就变 U+FFFD），
+ * 换成别的 DOM 实现时才会走到。
  */
 function decodeEntities(text) {
   return String(text)
@@ -690,7 +720,7 @@ function decodeEntities(text) {
  */
 export function inspectDiagram(xml) {
   installDomPolyfill()
-  const empty = { cells: 0, shapes: 0, edges: 0, labels: [], connections: [], overlaps: [], bounds: null }
+  const empty = { isCanvas: false, page: '', cells: 0, shapes: 0, edges: 0, labels: [], connections: [], overlaps: [], bounds: null }
   const text = String(xml ?? '')
   if (!text.trim()) return empty
   let doc
@@ -701,7 +731,12 @@ export function inspectDiagram(xml) {
   }
   // 只看第一页：引擎的编辑也是按 page_index 0 做的，多页混在一起会数出重复的 id
   // 和跨页的重叠。
-  const page = doc.querySelector('diagram') || doc
+  const diagram = doc.querySelector('diagram')
+  const page = diagram || doc
+  // 写坏的画布和空画布要分得开：空画布有完整的 mxGraphModel/root，写坏了就没有。
+  // 助手得能看出「报告是空的」是因为画布空，还是因为画布本身坏了。
+  const model = diagram ? diagram.querySelector('mxGraphModel') : doc.querySelector('mxGraphModel')
+  const isCanvas = Boolean(model && model.querySelector('root'))
   const cells = []
   for (const node of page.querySelectorAll('mxCell')) {
     const id = node.getAttribute('id') || ''
@@ -714,6 +749,7 @@ export function inspectDiagram(xml) {
       edge: isEdge,
       source: node.getAttribute('source') || '',
       target: node.getAttribute('target') || '',
+      parent: node.getAttribute('parent') || '',
       x: geometry ? Number(geometry.getAttribute('x')) || 0 : 0,
       y: geometry ? Number(geometry.getAttribute('y')) || 0 : 0,
       w: geometry ? Number(geometry.getAttribute('width')) || 0 : 0,
@@ -723,18 +759,39 @@ export function inspectDiagram(xml) {
   const shapes = cells.filter((cell) => !cell.edge && cell.w > 0 && cell.h > 0)
   // 连线单独数：按「总数减图形数」算的话，没有几何信息的图形会被当成连线。
   const edges = cells.filter((cell) => cell.edge)
+  // 子单元的坐标是相对父容器的，不叠上父容器的偏移就会算出错的包围盒和假重叠。
+  const byId = new Map(cells.map((cell) => [cell.id, cell]))
+  const placed = shapes.map((cell) => {
+    let x = cell.x
+    let y = cell.y
+    let parentId = cell.parent
+    const ancestors = new Set()
+    const seen = new Set([cell.id])
+    while (parentId && !ROOT_IDS.has(parentId) && !seen.has(parentId)) {
+      seen.add(parentId)
+      ancestors.add(parentId)
+      const parent = byId.get(parentId)
+      if (!parent) break
+      x += parent.x
+      y += parent.y
+      parentId = parent.parent
+    }
+    return { ...cell, x, y, ancestors }
+  })
   const overlaps = []
-  for (let i = 0; i < shapes.length; i += 1) {
-    for (let j = i + 1; j < shapes.length; j += 1) {
-      const a = shapes[i]
-      const b = shapes[j]
+  for (let i = 0; i < placed.length; i += 1) {
+    for (let j = i + 1; j < placed.length; j += 1) {
+      const a = placed[i]
+      const b = placed[j]
+      // 容器和它自己的子单元本来就套在一起，不算重叠。
+      if (a.ancestors.has(b.id) || b.ancestors.has(a.id)) continue
       const width = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)
       const height = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)
       if (width > OVERLAP_TOLERANCE && height > OVERLAP_TOLERANCE) overlaps.push([a.id, b.id])
     }
   }
-  const bounds = shapes.length
-    ? shapes.reduce((acc, shape) => ({
+  const bounds = placed.length
+    ? placed.reduce((acc, shape) => ({
       minX: Math.min(acc.minX, shape.x),
       minY: Math.min(acc.minY, shape.y),
       maxX: Math.max(acc.maxX, shape.x + shape.w),
@@ -742,6 +799,8 @@ export function inspectDiagram(xml) {
     }), { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity })
     : null
   return {
+    isCanvas,
+    page: diagram ? (diagram.getAttribute('name') || '') : '',
     cells: cells.length,
     shapes: shapes.length,
     edges: edges.length,
@@ -756,7 +815,7 @@ export function inspectDiagram(xml) {
 - [ ] **Step 4: 运行测试确认通过**
 
 Run: `cd "C:/Users/Administrator/Desktop/bisheng-xx/workbenches/dsh-drawio-workbench" && npm test`
-Expected: PASS — 6 个新增测试通过
+Expected: PASS — 9 个新增测试通过
 
 - [ ] **Step 5: 版本号 +1 并打包**
 
@@ -1143,7 +1202,7 @@ export function registerDrawioTools(ctx, { store, engine, config }) {
 
   ctx.tools.register(defineTool({
     name: 'dsh_drawio_inspect',
-    description: '检查画布的结构：图形数、连线、每个单元的文字、包围盒，以及互相压住的图形。你看不到画面的像素，用它和引擎给出的 notes 判断图画得对不对。',
+    description: '检查当前画布（第 1 页）的结构：图形数、连线、每个单元的文字、包围盒，以及互相压住的图形。你看不到画面的像素，用它和引擎给出的 notes 判断图画得对不对。报告里的 isCanvas 为 false 说明这不是一张有效的画布，page 是页名。',
     parameters: {},
     output: { schema: { type: 'object', additionalProperties: false, properties: {
       ok: { type: 'boolean', required: true },
