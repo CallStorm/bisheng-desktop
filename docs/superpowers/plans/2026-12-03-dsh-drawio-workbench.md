@@ -619,6 +619,40 @@ test('inspectDiagram 对空内容不抛错', () => {
   assert.equal(report.cells, 0)
   assert.equal(report.bounds, null)
 })
+
+test('inspectDiagram 解码标签里的 XML 实体', () => {
+  const report = inspectDiagram(`<mxfile><diagram name="Page-1" id="p"><mxGraphModel><root>
+    <mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="2" value="&lt;div&gt;开始&lt;/div&gt;" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="100" height="60" as="geometry"/></mxCell>
+  </root></mxGraphModel></diagram></mxfile>`)
+  assert.deepEqual(report.labels, ['2:开始'])
+})
+
+test('inspectDiagram 只看第一页', () => {
+  const report = inspectDiagram(`<mxfile>
+    <diagram name="Page-1" id="p1"><mxGraphModel><root>
+      <mxCell id="0"/><mxCell id="1" parent="0"/>
+      <mxCell id="2" value="A" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="100" height="60" as="geometry"/></mxCell>
+    </root></mxGraphModel></diagram>
+    <diagram name="Page-2" id="p2"><mxGraphModel><root>
+      <mxCell id="0"/><mxCell id="1" parent="0"/>
+      <mxCell id="2" value="B" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="100" height="60" as="geometry"/></mxCell>
+    </root></mxGraphModel></diagram>
+  </mxfile>`)
+  assert.equal(report.cells, 1)
+  assert.deepEqual(report.labels, ['2:A'])
+})
+
+test('inspectDiagram 不把没有几何信息的图形算成连线', () => {
+  const report = inspectDiagram(`<mxfile><diagram name="Page-1" id="p"><mxGraphModel><root>
+    <mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="2" value="无几何" style="rounded=1;" vertex="1" parent="1"/>
+    <mxCell id="3" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="2" target="2"><mxGeometry relative="1" as="geometry"/></mxCell>
+  </root></mxGraphModel></diagram></mxfile>`)
+  assert.equal(report.cells, 2)
+  assert.equal(report.shapes, 0)
+  assert.equal(report.edges, 1)
+})
 ```
 
 - [ ] **Step 2: 运行测试确认失败**
@@ -635,6 +669,22 @@ const ROOT_IDS = new Set(['0', '1'])
 const OVERLAP_TOLERANCE = 4
 
 /**
+ * linkedom 不解码属性里的 XML 实体：画布上引擎写的标签是
+ * value="&lt;div&gt;开始&lt;/div&gt;"，不解码的话助手看到的是一串实体，
+ * 去掉标签的正则也不会命中。&amp; 必须最后解，否则 &amp;lt; 会被解两次。
+ */
+function decodeEntities(text) {
+  return String(text)
+    .replace(/&#x([0-9a-f]+);/gi, (_match, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_match, dec) => String.fromCodePoint(Number(dec)))
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+}
+
+/**
  * 从画布 XML 算出结构报告，供助手自查。
  * 助手看不到像素，只能靠这份报告和引擎给出的 notes 判断图画得对不对。
  */
@@ -649,15 +699,18 @@ export function inspectDiagram(xml) {
   } catch {
     return empty
   }
+  // 只看第一页：引擎的编辑也是按 page_index 0 做的，多页混在一起会数出重复的 id
+  // 和跨页的重叠。
+  const page = doc.querySelector('diagram') || doc
   const cells = []
-  for (const node of doc.querySelectorAll('mxCell')) {
+  for (const node of page.querySelectorAll('mxCell')) {
     const id = node.getAttribute('id') || ''
     if (!id || ROOT_IDS.has(id)) continue
     const geometry = node.querySelector('mxGeometry')
     const isEdge = node.getAttribute('edge') === '1' || Boolean(node.getAttribute('source') || node.getAttribute('target'))
     cells.push({
       id,
-      label: (node.getAttribute('value') || '').replace(/<[^>]*>/g, '').trim(),
+      label: decodeEntities(node.getAttribute('value') || '').replace(/<[^>]*>/g, '').trim(),
       edge: isEdge,
       source: node.getAttribute('source') || '',
       target: node.getAttribute('target') || '',
@@ -668,6 +721,8 @@ export function inspectDiagram(xml) {
     })
   }
   const shapes = cells.filter((cell) => !cell.edge && cell.w > 0 && cell.h > 0)
+  // 连线单独数：按「总数减图形数」算的话，没有几何信息的图形会被当成连线。
+  const edges = cells.filter((cell) => cell.edge)
   const overlaps = []
   for (let i = 0; i < shapes.length; i += 1) {
     for (let j = i + 1; j < shapes.length; j += 1) {
@@ -689,9 +744,9 @@ export function inspectDiagram(xml) {
   return {
     cells: cells.length,
     shapes: shapes.length,
-    edges: cells.length - shapes.length,
+    edges: edges.length,
     labels: cells.filter((cell) => cell.label).map((cell) => `${cell.id}:${cell.label}`),
-    connections: cells.filter((cell) => cell.edge).map((cell) => `${cell.source}->${cell.target}`),
+    connections: edges.map((cell) => `${cell.source}->${cell.target}`),
     overlaps,
     bounds,
   }
@@ -701,7 +756,7 @@ export function inspectDiagram(xml) {
 - [ ] **Step 4: 运行测试确认通过**
 
 Run: `cd "C:/Users/Administrator/Desktop/bisheng-xx/workbenches/dsh-drawio-workbench" && npm test`
-Expected: PASS — 3 个新增测试通过
+Expected: PASS — 6 个新增测试通过
 
 - [ ] **Step 5: 版本号 +1 并打包**
 
