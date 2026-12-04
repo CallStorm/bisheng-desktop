@@ -2073,7 +2073,7 @@ ${DEVELOPMENT_GUIDE_READING}先复用我在当前对话中明确提供的需求�
 
 开发执行（由 Agent 处理）：需求明确后，确定最小业务流程，不要覆盖已有的未提交更改。按规范第 4 节明确选择标准分栏或 customFrame，并设计首次无会话时的入口：不要把常驻会话区当作默认产品设计。内容审核、装修管理、报表、看板等优先建议业务整页；用户主动请求 AI 协助时才创建或恢复会话并显示会话区。对话主导或紧凑伴随工具适合标准分栏。主任务不明确时，先给用户布局建议并确认。标准分栏要检查宿主通用引导与业务面板并列的状态；customFrame 要自行提供首次使用入口，并在需要时放置宿主的 conversation 节点。再按规范第 3 节完成包格式（package.json 的 dsh 字段、cordis.patch.yml、服务端和客户端入口），实现工作台功能和界面，运行相关测试与构建；若存在 scripts/check-workbench-package.mjs，用它校验工作台包。业务区按自身容器宽度重排，不只依赖整窗断点。分别检查首次无会话、已关联会话、侧栏展开/收起及较窄窗口，用真实长度的中英文内容确认没有单字竖排、控件裁切或整页横向溢出，并保留宿主公共入口。
 
-完成后，按当前可用的插件安装方式把工作台装到我这台 BISHENG，不要让我重新填写项目信息。若你正运行在这台需要重启的 BISHENG 会话内，不要自行关闭或重启 BISHENG、Harness，也不要用 ps、pgrep 等进程探测来尝试管理重启；完整退出并重新打开 BISHENG 后，给用户两条可选路径：① 直接试用：展开左侧栏，点击左上角「工作台」右侧的当前工作台名称／切换区域，选择新工作台；若未显示，进入工作台市场的「已安装」检查条目和运行状态，加载或启用成功后再切换。新本地工作台加载后会自动加入切换菜单，不存在单独的「添加」按钮。② 继续 Agent 验收：回到原开发对话告诉 Agent「重启好了」，由 Agent 按第 8 节继续检查加载、已安装列表、切换入口和真实业务界面。用户可自行试用，不必返回对话；Agent 尚未实测的项目仍标为待验证，安装成功不能表述为全部验收通过。按规范第 8 节“本地自测清单”分别记录「已安装的工作台」、左侧入口和界面证据。若你运行在目标应用之外，可按正常重启流程操作。
+完成后，按当前可用的插件安装方式把工作台装到我这台 NestAI，不要让我重新填写项目信息。若你正运行在这台需要重启的 NestAI 会话内，不要自行关闭或重启 NestAI、Harness，也不要用 ps、pgrep 等进程探测来尝试管理重启；完整退出并重新打开 NestAI 后，给用户两条可选路径：① 直接试用：展开左侧栏，点击左上角「工作台」右侧的当前工作台名称／切换区域，选择新工作台；若未显示，进入工作台市场的「已安装」检查条目和运行状态，加载或启用成功后再切换。新本地工作台加载后会自动加入切换菜单，不存在单独的「添加」按钮。② 继续 Agent 验收：回到原开发对话告诉 Agent「重启好了」，由 Agent 按第 8 节继续检查加载、已安装列表、切换入口和真实业务界面。用户可自行试用，不必返回对话；Agent 尚未实测的项目仍标为待验证，安装成功不能表述为全部验收通过。按规范第 8 节“本地自测清单”分别记录「已安装的工作台」、左侧入口和界面证据。若你运行在目标应用之外，可按正常重启流程操作。
 
 若当前版本没有可用的本地安装方式，或你不能操作这台 DSH Desktop，请保留经过校验的包，准确说明缺少的步骤，不要声称已加载。最后告诉我修改的文件、自测结果、实际加载状态和未验证的项目。`
     }
@@ -2742,16 +2742,31 @@ ${ACCEPTANCE_READING}先确认要公开的仓库和内容，不得公开密钥�
           install: 'Install', installing: 'Installing…', installed: 'Installed', restart: 'Restart to use'
         }
       }), 'workbenches: enterprise locale')
-      ctx.effect(() => typeof ctx.uiWorkspace.registerSessionFilter === 'function'
+      // uiWorkspace owns one slot per registration kind (session/workspace filter,
+      // opener, starter, delete handler). Reloading this module can mount a second
+      // instance while the previous one still holds its slot, so take the slot
+      // defensively: release what this plugin registered before, then register.
+      function takeSlot(ctx, key, register) {
+        const target = ctx.uiWorkspace
+        const previous = target[key]
+        if (typeof previous === 'function') {
+          try { previous() } catch { /* the stale instance already released it */ }
+        }
+        if (typeof register !== 'function') return undefined
+        const dispose = register()
+        target[key] = dispose
+        return dispose
+      }
+      ctx.effect(() => takeSlot(ctx, '__dshWorkbenchSessionFilter', () => typeof ctx.uiWorkspace.registerSessionFilter === 'function'
         ? ctx.uiWorkspace.registerSessionFilter((sessionId) => service.sessionVisible(sessionId), service.subscribe.bind(service))
-        : undefined, 'workbenches: sidebar session scope')
-      ctx.effect(() => typeof ctx.uiWorkspace.registerWorkspaceFilter === 'function'
+        : undefined), 'workbenches: sidebar session scope')
+      ctx.effect(() => takeSlot(ctx, '__dshWorkbenchWorkspaceFilter', () => typeof ctx.uiWorkspace.registerWorkspaceFilter === 'function'
         ? ctx.uiWorkspace.registerWorkspaceFilter((workspaceId) => service.workspaceVisible(workspaceId), service.subscribeWorkspaceVisibility.bind(service))
-        : undefined, 'workbenches: sidebar workspace scope')
-      ctx.effect(() => typeof ctx.uiWorkspace.registerWorkspaceDeleteHandler === 'function'
+        : undefined), 'workbenches: sidebar workspace scope')
+      ctx.effect(() => takeSlot(ctx, '__dshWorkbenchWorkspaceDeleteHandler', () => typeof ctx.uiWorkspace.registerWorkspaceDeleteHandler === 'function'
         ? ctx.uiWorkspace.registerWorkspaceDeleteHandler((workspaceId) => service.hideWorkspace(workspaceId))
-        : undefined, 'workbenches: scoped workspace removal')
-      ctx.effect(() => typeof ctx.uiWorkspace.registerSessionStarter === 'function'
+        : undefined), 'workbenches: scoped workspace removal')
+      ctx.effect(() => takeSlot(ctx, '__dshWorkbenchSessionStarter', () => typeof ctx.uiWorkspace.registerSessionStarter === 'function'
         ? ctx.uiWorkspace.registerSessionStarter((workspaceId) => {
           const capability = enterpriseCapability.getSnapshot()
           const signedOut = capability.known && !capability.connected
@@ -2760,10 +2775,10 @@ ${ACCEPTANCE_READING}先确认要公开的仓库和内容，不得公开密钥�
           service.run(service.newSession(workspaceId))
           return true
         })
-        : undefined, 'workbenches: new session scope')
+        : undefined), 'workbenches: new session scope')
       ctx.effect(() => ctx.sessions.list.subscribe(() => service.selectionChanged()), 'workbenches: session navigation')
-      ctx.effect(() => ctx.uiWorkspace.registerSessionReuseFilter((sessionId) => !service.state.sessionBindings[sessionId]), 'workbenches: blank session reuse')
-      ctx.effect(() => ctx.uiWorkspace.registerSessionOpener((sessionId, source = 'explicit-session', context) => {
+      ctx.effect(() => takeSlot(ctx, '__dshWorkbenchSessionReuseFilter', () => ctx.uiWorkspace.registerSessionReuseFilter((sessionId) => !service.state.sessionBindings[sessionId])), 'workbenches: blank session reuse')
+      ctx.effect(() => takeSlot(ctx, '__dshWorkbenchSessionOpener', () => ctx.uiWorkspace.registerSessionOpener((sessionId, source = 'explicit-session', context) => {
         if (!workbenchPreference.getSnapshot()) return false
         if (service.internalSessionOpen === sessionId) return false
         if (source === 'workspace' && service.routeWorkspaceSession(sessionId, context)) return true
@@ -2771,7 +2786,7 @@ ${ACCEPTANCE_READING}先确认要公开的仓库和内容，不得公开密钥�
         if (!service.ready || !id || !service.state.added.includes(id) || !service.catalog.has(id) || service.activationFor(service.catalog.get(id)) === 'off') return false
         service.run(service.open(id, sessionId))
         return true
-      }), 'workbenches: open linked session')
+      })), 'workbenches: open linked session')
       ctx.effect(() => {
         service.run(service.load())
         const beforeUnload = (event) => { if (service.pending || service.blocked || service.draftNotes.size) { event.preventDefault(); event.returnValue = '' } }
