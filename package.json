@@ -1,6 +1,6 @@
 {
   "name": "dsh-desktop",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A cross-platform desktop shell for DeepSeek Harness.",
   "private": true,
   "type": "module",
@@ -325,7 +325,7 @@
   },
   "build": {
     "appId": "io.bisheng",
-    "productName": "BISHENG",
+    "productName": "NestAI",
     "asar": true,
     "asarUnpack": [
       "**/*.{node,dylib,dll,so,exe}",
@@ -475,7 +475,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://dshdesktop.com/work/updates/latest/"
+        "url": "http://10.73.2.11:9999/updates/latest/"
       }
     ],
     "detectUpdateChannel": false,
@@ -530,7 +530,7 @@
     "afterPack": "scripts/after-pack.cjs",
     "protocols": [
       {
-        "name": "BISHENG Enterprise Login",
+        "name": "NestAI Enterprise Login",
         "schemes": [
           "bisheng"
         ]
