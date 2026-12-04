@@ -74,9 +74,9 @@ export function serializeResponsesRequest(options, model, images, connectionKey,
   }
   const effort = options.reasoningEffort ?? model.reasoning?.defaultEffort
   if (effort !== undefined && !model.reasoning?.efforts.some((item) => item.id === effort)) {
-    throw new LlmError('BiSheng model does not support reasoning effort.', 'UNSUPPORTED_REASONING_EFFORT')
+    throw new LlmError('NestAI model does not support reasoning effort.', 'UNSUPPORTED_REASONING_EFFORT')
   }
-  if (options.tools?.length && !model.capabilities.tools) throw new LlmError('BiSheng model does not support tools.', 'UNSUPPORTED_OPTION')
+  if (options.tools?.length && !model.capabilities.tools) throw new LlmError('NestAI model does not support tools.', 'UNSUPPORTED_OPTION')
   if (options.stop?.length) throw new LlmError('Native Responses does not support stop sequences.', 'UNSUPPORTED_OPTION')
   return {
     model: model.id, input, stream: true, store: false, include: ['reasoning.encrypted_content'],

@@ -1,7 +1,7 @@
 {
   "name": "dsh-desktop-enterprise",
   "version": "0.2.0",
-  "description": "Built-in BiSheng enterprise identity and model integration for DSH Desktop.",
+  "description": "Built-in NestAI enterprise identity and model integration for DSH Desktop.",
   "private": true,
   "type": "module",
   "main": "./index.js",

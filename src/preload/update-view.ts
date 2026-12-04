@@ -98,15 +98,15 @@ export function updateMessage(status: UpdateStatus, locale: UpdateLocale): strin
     case 'available':
       return zh
         ? `发现新版本${version}，是否更新？`
-        : `BISHENG${version} is available. Update now?`
+        : `NestAI${version} is available. Update now?`
     case 'downloading': {
       const percent = Math.round(status.percent ?? 0)
       return zh ? `正在下载更新 ${percent}%` : `Downloading update ${percent}%`
     }
     case 'downloaded':
-      return zh ? `BISHENG${version} 已下载完成` : `BISHENG${version} is ready to install`
+      return zh ? `NestAI${version} 已下载完成` : `NestAI${version} is ready to install`
     case 'up-to-date':
-      return zh ? 'BISHENG 已是最新版本' : 'BISHENG is up to date'
+      return zh ? 'NestAI 已是最新版本' : 'NestAI is up to date'
     case 'unsupported':
       return zh ? '当前构建不支持在线更新。' : 'Online updates are unavailable in this build.'
     case 'error':
