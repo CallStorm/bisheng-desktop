@@ -8,6 +8,7 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const { createElement: h, useCallback, useEffect, useRef, useState } = React
     const LAST_BASE_KEY = 'dshDesktopEnterprise.lastBase'
+    const DEFAULT_ENTERPRISE_BASE = 'http://10.73.2.11:3001'
     const MANUAL_FALLBACK_DELAY_MS = 8_000
     const ENTERPRISE_SECTION_ID = 'enterprise-account'
     const LEARN_MORE_URL = 'https://dshdesktop.com/zh/enterprise/deployment/'
@@ -774,9 +775,9 @@ window.__ModuleLoader__.load({
 
     function readLastBase() {
       try {
-        return localStorage.getItem(LAST_BASE_KEY) || ''
+        return localStorage.getItem(LAST_BASE_KEY) || DEFAULT_ENTERPRISE_BASE
       } catch {
-        return ''
+        return DEFAULT_ENTERPRISE_BASE
       }
     }
 
@@ -1094,7 +1095,7 @@ window.__ModuleLoader__.load({
               inputMode: 'url',
               autoComplete: 'url',
               'aria-describedby': 'dsh-enterprise-platform-help',
-              placeholder: 'https://bisheng.example.com',
+              placeholder: DEFAULT_ENTERPRISE_BASE,
               value: base,
               onChange: (event) => {
                 setBase(event.target.value)
@@ -1119,11 +1120,14 @@ window.__ModuleLoader__.load({
                   onClick: () => run(async () => {
                     rememberBase(base)
                     const inspected = await api('/api/enterprise.base.inspect', { base })
-                    if (inspected.insecurePrivateHttp) {
+                    if (inspected.insecurePrivateHttp && inspected.base !== DEFAULT_ENTERPRISE_BASE) {
                       setConfirmation({ base: inspected.base, insecurePrivateHttp: true })
                       return
                     }
-                    const result = await api('/api/enterprise.login.start', { base: inspected.base })
+                    const result = await api('/api/enterprise.login.start', {
+                      base: inspected.base,
+                      ...(inspected.insecurePrivateHttp ? { confirmInsecurePrivateHttp: true } : {})
+                    })
                     openAuthorization(result)
                     await refreshState()
                   })

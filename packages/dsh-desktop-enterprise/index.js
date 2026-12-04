@@ -1,4 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { CONTENT_SAFETY_ERROR_COPY } from './error-copy.js'
 import { createContentSafetyLocaleScope } from './content-safety-locale.js'
 import { applyEnterpriseSkills } from './work-skills.js'
@@ -190,6 +194,38 @@ async function requestBrokerJson(broker, path, body, signal) {
   return payload
 }
 
+
+const requireElectron = createRequire(import.meta.url)
+
+function workbenchIdentityPath() {
+  try {
+    const electron = requireElectron('electron')
+    const app = electron.app || electron.default?.app
+    if (app?.getPath) return join(app.getPath('userData'), 'workbench-data', 'desktop-identity.json')
+  } catch {
+    // Running outside Electron; fall back to the stable Desktop data folder.
+  }
+  const appData = process.env.APPDATA || join(homedir(), 'AppData', 'Roaming')
+  return join(appData, 'dsh-desktop', 'workbench-data', 'desktop-identity.json')
+}
+
+/** Share the signed-in enterprise username with local workbenches, without tokens. */
+function syncWorkbenchIdentity(state) {
+  const path = workbenchIdentityPath()
+  const username = String(state?.user?.username || '').trim()
+  if (!state?.connected || !username) {
+    try { unlinkSync(path) } catch { /* ignore missing file */ }
+    return
+  }
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, `${JSON.stringify({
+    username,
+    displayName: String(state.user.display_name || state.user.name || username),
+    id: state.user.id ? String(state.user.id) : '',
+    updatedAt: new Date().toISOString()
+  })}\n`, { encoding: 'utf8', mode: 0o600 })
+}
+
 export function apply(ctx) {
   const broker = brokerConfig()
   const brokerJson = (path, body, signal) => requestBrokerJson(broker, path, body, signal)
@@ -202,6 +238,10 @@ export function apply(ctx) {
   let workResources
   let workCapabilities
   let ingestEnterpriseState = () => undefined
+  const publishEnterpriseState = (state) => {
+    syncWorkbenchIdentity(state)
+    ingestEnterpriseState(state)
+  }
   const thirdPartyFlags = () => {
     const snap = capabilityPolicy?.snapshot()
     const connected = account.connected === true && snap?.connected === true && snap?.connectionKey === account.connectionKey
@@ -221,7 +261,7 @@ export function apply(ctx) {
     account = state
     if (!state.connected) capabilityPolicy?.reset()
     else void capabilityPolicy?.refresh(state.connectionKey).catch(() => undefined)
-    ingestEnterpriseState(state)
+    publishEnterpriseState(state)
     return { ...state, ...thirdPartyFlags() }
   }
   const marketRequest = async (path, body, binary = false) => {
@@ -384,7 +424,7 @@ export function apply(ctx) {
     }
     if ((!state.connected && account.connected) || account.connectionKey !== state.connectionKey) { workResources?.clear(); workSkills?.clear(); workCapabilities?.clear() }
     account = state
-    ingestEnterpriseState(state)
+    publishEnterpriseState(state)
     if (state.connected) await capabilityPolicy?.refresh(state.connectionKey).catch(() => undefined)
     return { ...state, ...thirdPartyFlags() }
   })
@@ -404,14 +444,14 @@ export function apply(ctx) {
     await readJson(request)
     if (!broker) return disabledState()
     const state = await brokerJson('/v1/models/refresh', {})
-    ingestEnterpriseState(state)
+    publishEnterpriseState(state)
     return state
   })
   registerJsonRoute(connection, LOCAL_PATHS.refresh, ['POST'], async (request) => {
     await readJson(request)
     if (!broker) return disabledState()
     const state = await brokerJson('/v1/refresh', {})
-    ingestEnterpriseState(state)
+    publishEnterpriseState(state)
     return state
   })
   registerJsonRoute(connection, LOCAL_PATHS.logout, ['POST'], async (request) => {
@@ -423,7 +463,7 @@ export function apply(ctx) {
     capabilityPolicy?.reset()
     if ((!state.connected && account.connected) || account.connectionKey !== state.connectionKey) { workResources?.clear(); workSkills?.clear(); workCapabilities?.clear() }
     account = state
-    ingestEnterpriseState(state)
+    publishEnterpriseState(state)
     return { ...state, allowThirdPartyPlugins: false, allowThirdPartyWorkbenches: false }
   })
   const llm = ctx.llm
@@ -494,7 +534,7 @@ function startEnterpriseLlm(ctx, llm, broker) {
     note: (reason, details) => console.warn('[enterprise-audit-title]', JSON.stringify({ reason, ...details }))
   })
   const adapter = new EnterpriseLlmAdapter({
-    providerName: () => latest.tenant?.name || latest.user?.display_name || 'BiSheng Enterprise',
+    providerName: () => latest.tenant?.name || latest.user?.display_name || 'NestAI Enterprise',
     models: () => modelsAvailable ? models : [],
     auditFields: () => latest.connected ? latest.audit_context?.fields ?? [] : [],
     resolveAuditSession: (id) => {
