@@ -175,6 +175,8 @@ window.__ModuleLoader__.load({
         emptyHint: '请联系管理员上传。', detail: '查看详情', detailLoading: '正在读取企业工作台详情…',
         verify: '核对原包', verifying: '正在核对…', verified: '原包完整性核对通过。',
         install: '安装', installing: '正在安装…', installed: '已安装', restart: '重启后生效',
+        revoked: '企业已收回该工作台的使用权限，本机仍保留已安装的版本。',
+        revokedShort: '企业已收回权限',
         scope: '企业上传的工作台可以安装到本机。安装完成后需要重启才能使用。',
         settingsOpen: '列表来自网络工作台市场，也可以安装本机开发的工作台。企业上传的工作台在「来自企业」中安装。',
         settingsClosed: '当前企业未开放网络工作台市场。工作台市场展示本企业上传的工作台，可以直接安装；已安装里保留本机已安装和本地开发的工作台。'
@@ -185,6 +187,8 @@ window.__ModuleLoader__.load({
         emptyHint: 'Ask your administrator to upload one.', detail: 'View details', detailLoading: 'Loading enterprise workbench details…',
         verify: 'Verify package', verifying: 'Verifying…', verified: 'The package integrity check passed.',
         install: 'Install', installing: 'Installing…', installed: 'Installed', restart: 'Restart to use',
+        revoked: 'Your enterprise withdrew access to this workbench. The installed version stays on this computer.',
+        revokedShort: 'Access withdrawn',
         scope: 'Enterprise workbenches can be installed on this computer. Restart after installation to use them.',
         settingsOpen: 'The list comes from the network workbench market. Locally developed workbenches can also be installed. Enterprise uploads can be installed from From enterprise.',
         settingsClosed: 'This enterprise has not opened the network workbench market. The workbench market shows workbenches uploaded by your enterprise, and they can be installed directly. Installed keeps local and previously installed workbenches.'
@@ -267,6 +271,10 @@ window.__ModuleLoader__.load({
         this.enterpriseDetail = null
         this.enterpriseTicket = 0
         this.enterpriseVerify = { id: '', status: 'idle', error: '' }
+        // Enterprise workbenches this device installed that the enterprise has
+        // since withdrawn. The market stops listing them, so only the server
+        // can still answer for them.
+        this.enterpriseRevoked = new Set()
         this.draftNotes = new Map()
         this.noteTimers = new Map()
         this.queue = Promise.resolve()
@@ -624,7 +632,7 @@ window.__ModuleLoader__.load({
         this.snapshot = { state: this.state, enabled: workbenchPreference.getSnapshot(), drafts: Object.fromEntries(this.draftNotes), ready: this.ready, error: this.error,
           catalogLoaded: this.catalogLoaded, catalogError: this.catalogError, catalogStale: this.catalogStale, catalogRefreshing: this.catalogRefreshing, checkingUpdates: this.checkingUpdates, pending: this.pending, marketOpen: this.marketOpen,
           catalog: this.marketCatalog(), categories: this.marketCategories, installs: this.installs, installing: this.installing, native: this.native, togglingPlugin: this.togglingPlugin, removingPlugin: this.removingPlugin, removedWorkbenchIds: [...this.removedWorkbenchIds], restartNeeded: this.restartNeeded, switcherHint: this.switcherHint === true,
-          enterpriseCatalog: this.enterpriseCatalog, enterpriseCatalogStatus: this.enterpriseCatalogStatus, enterpriseCatalogError: this.enterpriseCatalogError, enterpriseDetail: this.enterpriseDetail, enterpriseVerify: this.enterpriseVerify }
+          enterpriseCatalog: this.enterpriseCatalog, enterpriseCatalogStatus: this.enterpriseCatalogStatus, enterpriseCatalogError: this.enterpriseCatalogError, enterpriseDetail: this.enterpriseDetail, enterpriseVerify: this.enterpriseVerify, enterpriseRevoked: [...this.enterpriseRevoked] }
         for (const listener of this.listeners) listener()
       }
       report(error) { if (!this.disposed) { this.error = error instanceof Error ? error.message : String(error); this.publish() } }
@@ -906,6 +914,7 @@ window.__ModuleLoader__.load({
           this.ready = true
           // Online discovery must not block local workbenches or cached cards.
           this.run(this.refreshCatalog())
+          this.run(this.refreshEnterpriseAccess())
           this.lastSession = this.currentSession()
           if (!this.state.active) this.rememberNativeSession(this.lastSession)
           this.publish()
@@ -1099,6 +1108,40 @@ window.__ModuleLoader__.load({
           }
         } finally {
           if (!this.disposed && ticket === this.enterpriseTicket) this.publish()
+        }
+        if (!this.disposed) await this.refreshEnterpriseAccess()
+      }
+      // The market hides a workbench the account may no longer use, so the
+      // server is the only place that can still answer for an installed one.
+      revokedPackageNames() {
+        const names = new Set()
+        for (const id of this.enterpriseRevoked) {
+          const name = this.installs[id]?.pluginName
+          if (typeof name === 'string' && name) names.add(name)
+        }
+        return names
+      }
+      async refreshEnterpriseAccess() {
+        const installed = [...new Set(Object.values(this.installs)
+          .filter(item => item && item.source === 'enterprise' && /^[a-f0-9]{32}$/u.test(item.id ?? ''))
+          .map(item => item.id))].slice(0, 100)
+        if (!installed.length) {
+          if (this.enterpriseRevoked.size) { this.enterpriseRevoked = new Set(); this.publish() }
+          return
+        }
+        try {
+          const response = await this.request('/api/enterprise.workbenches/access', {
+            method: 'POST', credentials: 'same-origin', cache: 'no-store',
+            headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: installed })
+          })
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok || data.status !== 'ready' || !data.data || typeof data.data !== 'object') return
+          const revoked = new Set(installed.filter(id => data.data[id] === false))
+          if (revoked.size === this.enterpriseRevoked.size && [...revoked].every(id => this.enterpriseRevoked.has(id))) return
+          this.enterpriseRevoked = revoked
+          this.publish()
+        } catch {
+          // A server without the access endpoint keeps every workbench usable.
         }
       }
       async openEnterpriseDetail(id) {
@@ -2005,6 +2048,7 @@ window.__ModuleLoader__.load({
       const verification = snapshot.enterpriseVerify || { status: 'idle', id: '', error: '' }
       const detail = entry?.enterprise && snapshot.enterpriseDetail?.id === entry.id ? snapshot.enterpriseDetail : null
       const enterpriseRestart = entry?.enterprise && service.pendingRestart.has(entry.id)
+      const enterpriseRevoked = Boolean(entry?.enterprise) && (snapshot.enterpriseRevoked || []).includes(entry.id)
       const enterpriseBundle = entry?.packageName && snapshot.native?.bundles?.[entry.packageName]
       const enterpriseInstalled = !enterpriseRestart && !!enterpriseBundle && enterpriseBundle.installed !== false && enterpriseBundle.version === entry.version
       const metadata = detail?.packageMetadata
@@ -2024,7 +2068,7 @@ window.__ModuleLoader__.load({
               h('p', { className: 'dshWbMuted' }, enterpriseText(service.ctx, 'scope')),
               metadata && h('dl', null,
                 ['repositoryUrl', 'patchEntryId', 'serverEntry', 'clientEntry', 'bundlePatch', 'license', 'nodeEngine'].filter(key => metadata[key]).map(key => h('div', { key }, h('dt', null, key), h('dd', null, metadata[key])))),
-              enterpriseRestart ? h('p', { role: 'status' }, enterpriseText(service.ctx, 'restart')) : enterpriseInstalled ? h('p', { role: 'status' }, enterpriseText(service.ctx, 'installed')) : detail?.verifiable && h(Button, { primary: true, disabled: snapshot.installing === entry.id, onClick: () => service.run(service.installEnterpriseWorkbench(entry.id)) }, snapshot.installing === entry.id ? enterpriseText(service.ctx, 'installing') : enterpriseText(service.ctx, 'install')),
+              enterpriseRestart ? h('p', { role: 'status' }, enterpriseText(service.ctx, 'restart')) : enterpriseRevoked ? h('p', { role: 'status' }, enterpriseText(service.ctx, 'revoked')) : enterpriseInstalled ? h('p', { role: 'status' }, enterpriseText(service.ctx, 'installed')) : detail?.verifiable && h(Button, { primary: true, disabled: snapshot.installing === entry.id, onClick: () => service.run(service.installEnterpriseWorkbench(entry.id)) }, snapshot.installing === entry.id ? enterpriseText(service.ctx, 'installing') : enterpriseText(service.ctx, 'install')),
               detail?.verifiable && h(Button, { disabled: verification.status === 'busy' && verification.id === entry.id, onClick: () => service.run(service.verifyEnterpriseWorkbench(entry.id)) }, verification.status === 'busy' && verification.id === entry.id ? enterpriseText(service.ctx, 'verifying') : enterpriseText(service.ctx, 'verify')),
               verification.id === entry.id && verification.status === 'ok' && h('p', { role: 'status' }, enterpriseText(service.ctx, 'verified')),
               verification.id === entry.id && verification.status === 'error' && h('p', { role: 'alert' }, verification.error)
@@ -2303,6 +2347,7 @@ ${ACCEPTANCE_READING}先确认要公开的仓库和内容，不得公开密钥�
             const catalogId = entry.catalogId || entry.id
             const isFavorite = favorites.includes(catalogId)
             const pluginName = service.pluginFor(entry)
+            const enterpriseRevoked = tab === 'mine' && Boolean(pluginName) && service.revokedPackageNames().has(pluginName)
             const activation = service.activationFor(entry)
             const bundle = pluginName && native?.bundles?.[pluginName]
             const hasNativeControl = !!bundle && !bundle.readOnlyReason && !bundle.error
@@ -2350,7 +2395,8 @@ ${ACCEPTANCE_READING}先确认要公开的仓库和内容，不得公开密钥�
               h('div', { className: 'dshWbCardName' },
                 h('div', { className: 'dshWbCardTitle' },
                   h('h2', null, h(EntryTitle, { entry })),
-                  tab === 'mine' && service.isLocalEntry(entry) && h('span', { className: 'dshWbCategory' }, tr('本地'))),
+                  tab === 'mine' && service.isLocalEntry(entry) && h('span', { className: 'dshWbCategory' }, tr('本地')),
+                  enterpriseRevoked && h('span', { className: 'dshWbCategory', title: enterpriseText(service.ctx, 'revoked') }, enterpriseText(service.ctx, 'revokedShort'))),
                 h('div', { className: 'dshWbCardSummary' },
                   h(AuthorItem, { entry, showVersion: false }),
                   h('span', { className: 'dshWbCardDivider', 'aria-hidden': true }),

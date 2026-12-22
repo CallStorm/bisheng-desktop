@@ -1,6 +1,7 @@
 const PREFIX = '/api/v1/dsh/market'
 const MAX_PAGES = 100
 const PAGE_SIZE = 20
+const MAX_ACCESS_IDS = 100
 export const WORKBENCH_ARTIFACT_LIMIT = 512 * 1024 * 1024
 const HEX_ID = /^[a-f0-9]{32}$/u
 const SHA256 = /^[a-f0-9]{64}$/u
@@ -123,6 +124,21 @@ export function createWorkbenchMarketController(accountController) {
     if (!data || data.status_code !== 200) throw invalid(data?.status_message || 'Enterprise workbench request failed.')
     return data.data
   }
+  const requestWithBody = async (path, body) => {
+    const started = epoch
+    const key = identity()
+    if (!key) throw invalid('Sign in to your enterprise account first.', 401)
+    let data
+    try {
+      data = await accountController.marketRequest(PREFIX + path, body)
+    } catch (error) {
+      if (started !== epoch || identity() !== key) throw changed()
+      throw error
+    }
+    if (started !== epoch || identity() !== key) throw changed()
+    if (!data || data.status_code !== 200) throw invalid(data?.status_message || 'Enterprise workbench request failed.')
+    return data.data
+  }
   const unavailableResult = () => ({
     status: 'unavailable', accountKey: identity(), data: [], total: 0, skipped: 0
   })
@@ -162,6 +178,33 @@ export function createWorkbenchMarketController(accountController) {
         if (started !== epoch || identity() !== key) throw changed()
         throw error
       }
+    },
+    async access(ids) {
+      const started = epoch
+      const key = identity()
+      if (!key) return { status: 'idle', accountKey: '', data: {} }
+      const list = Array.isArray(ids) ? [...new Set(ids.filter(id => HEX_ID.test(id ?? '')))].slice(0, MAX_ACCESS_IDS) : []
+      if (!list.length) return { status: 'ready', accountKey: key, data: {} }
+      let payload
+      try {
+        payload = await requestWithBody('/workbenches/access', { workbench_ids: list })
+      } catch (error) {
+        if (started !== epoch || identity() !== key) throw changed()
+        // A server without the access endpoint grants nothing it never answered
+        // about; keeping every workbench usable is the compatible answer.
+        if (error?.status === 404 || /\(404\)/u.test(error?.message ?? '')) {
+          return { status: 'ready', accountKey: key, data: Object.fromEntries(list.map(id => [id, true])) }
+        }
+        throw error
+      }
+      if (started !== epoch || identity() !== key) throw changed()
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw invalid('Invalid enterprise workbench access.')
+      const data = {}
+      for (const [id, allowed] of Object.entries(payload)) {
+        if (!HEX_ID.test(id) || typeof allowed !== 'boolean') continue
+        data[id] = allowed
+      }
+      return { status: 'ready', accountKey: key, data }
     },
     async detail(id) {
       if (!HEX_ID.test(id ?? '')) throw invalid('Invalid workbench identifier.')
@@ -250,6 +293,10 @@ export function applyEnterpriseWorkbenchMarket(ctx, accountController) {
   register('/api/enterprise.workbenches/verify', ['POST'], async request => {
     const body = JSON.parse(await request.text() || '{}')
     return market.verify(body?.id)
+  })
+  register('/api/enterprise.workbenches/access', ['POST'], async request => {
+    const body = JSON.parse(await request.text() || '{}')
+    return market.access(body?.ids)
   })
   return market
 }

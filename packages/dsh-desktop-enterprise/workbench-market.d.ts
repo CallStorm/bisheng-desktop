@@ -39,11 +39,17 @@ export interface EnterpriseWorkbenchCatalogResult {
   error?: string
 }
 
+export interface EnterpriseWorkbenchAccessResult {
+  status: 'idle' | 'ready'
+  accountKey: string
+  data: Record<string, boolean>
+}
+
 export function parseWorkbenchListItem(value: unknown): EnterpriseWorkbenchListItem | null
 export function parseWorkbenchDetail(value: unknown, expectedId: string): EnterpriseWorkbenchDetail | null
 export function createWorkbenchMarketController(accountController: {
   state: () => { connected?: boolean, connectionKey?: string }
-  marketRequest: (path: string) => Promise<{ status_code?: number, status_message?: string, data?: unknown }>
+  marketRequest: (path: string, body?: unknown) => Promise<{ status_code?: number, status_message?: string, data?: unknown }>
   verifyWorkbenchArtifact?: (input: unknown) => Promise<{ ok: boolean, stage?: string, error?: string }>
   materializeWorkbenchArtifact?: (input: unknown) => Promise<{ ok: boolean, path?: string, ticket?: string, stage?: string, error?: string }>
   releaseWorkbenchArtifact?: (ticket: string, connectionKey: string) => Promise<unknown>
@@ -51,6 +57,7 @@ export function createWorkbenchMarketController(accountController: {
 }): {
   stop: () => void
   catalog: () => Promise<EnterpriseWorkbenchCatalogResult>
+  access: (ids: string[]) => Promise<EnterpriseWorkbenchAccessResult>
   detail: (id: string) => Promise<{ status: string, accountKey: string, detail: EnterpriseWorkbenchDetail | null }>
   verify: (id: string) => Promise<{ ok: boolean, stage?: string, error?: string }>
   packageForInstall: (id: string) => Promise<{ path: string, ticket: string, connectionKey: string, packageName: string, version: string }>

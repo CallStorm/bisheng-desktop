@@ -39,6 +39,25 @@ describe('enterprise workbench market request', () => {
       path: `/api/v1/dsh/market/workbenches/${ID}/versions/${VERSION}/artifact`, connectionKey: 'tenant', body: {}
     })).toThrow('Unsupported enterprise market request.')
   })
+
+  it('allows the workbench access query and rejects anything but a list of identifiers', () => {
+    const request = parseMarketRequest({
+      path: '/api/v1/dsh/market/workbenches/access', connectionKey: 'tenant', body: { workbench_ids: [ID] }
+    })
+    expect(request.body).toEqual({ workbench_ids: [ID] })
+    expect(request.binary).toBe(false)
+    for (const body of [{ workbench_ids: ['not-an-id'] }, { workbench_ids: 'all' }, {}, { workbench_ids: [ID, 'not-an-id'] }]) {
+      expect(() => parseMarketRequest({
+        path: '/api/v1/dsh/market/workbenches/access', connectionKey: 'tenant', body
+      })).toThrow('Unsupported enterprise market request.')
+    }
+    expect(() => parseMarketRequest({
+      path: '/api/v1/dsh/market/workbenches/access', connectionKey: 'tenant'
+    })).toThrow('Unsupported enterprise market request.')
+    expect(() => parseMarketRequest({
+      path: '/api/v1/dsh/market/workbenches/access?ids=1', connectionKey: 'tenant', body: { workbench_ids: [ID] }
+    })).toThrow('Unsupported enterprise market request.')
+  })
 })
 
 describe('enterprise workbench catalog parsing', () => {
@@ -146,6 +165,50 @@ describe('enterprise workbench catalog parsing', () => {
     connected = { connected: true, connectionKey: 'account-b' }
     controller.stop()
     release()
+    await expect(pending).rejects.toThrow('Enterprise account changed.')
+  })
+})
+
+describe('enterprise workbench access', () => {
+  it('asks the server which installed workbenches the account may still use', async () => {
+    const requested: Array<{ path: string, body?: unknown }> = []
+    const controller = createWorkbenchMarketController({
+      state: () => ({ connected: true, connectionKey: 'account-a' }),
+      marketRequest: async (path: string, body?: unknown) => {
+        requested.push({ path, body })
+        return { status_code: 200, data: { [ID]: true, [LEGACY]: false } }
+      }
+    })
+    const result = await controller.access([ID, LEGACY, 'not-an-id'])
+    expect(requested).toEqual([{ path: '/api/v1/dsh/market/workbenches/access', body: { workbench_ids: [ID, LEGACY] } }])
+    expect(result).toEqual({ status: 'ready', accountKey: 'account-a', data: { [ID]: true, [LEGACY]: false } })
+  })
+
+  it('keeps every workbench usable when the server has no access endpoint', async () => {
+    const controller = createWorkbenchMarketController({
+      state: () => ({ connected: true, connectionKey: 'account-a' }),
+      marketRequest: async () => { throw Object.assign(new Error('Enterprise market request failed (404).'), { status: 404 }) }
+    })
+    await expect(controller.access([ID])).resolves.toEqual({ status: 'ready', accountKey: 'account-a', data: { [ID]: true } })
+  })
+
+  it('reports no access without a signed-in account', async () => {
+    const controller = createWorkbenchMarketController({
+      state: () => ({ connected: false }),
+      marketRequest: async () => { throw new Error('the market must not be called') }
+    })
+    await expect(controller.access([ID])).resolves.toEqual({ status: 'idle', accountKey: '', data: {} })
+  })
+
+  it('drops an answer that belongs to another account', async () => {
+    let connected = { connected: true, connectionKey: 'account-a' }
+    const controller = createWorkbenchMarketController({
+      state: () => connected,
+      marketRequest: () => new Promise(resolve => { setTimeout(() => resolve({ status_code: 200, data: { [ID]: true } }), 5) })
+    })
+    const pending = controller.access([ID])
+    connected = { connected: true, connectionKey: 'account-b' }
+    controller.stop()
     await expect(pending).rejects.toThrow('Enterprise account changed.')
   })
 })

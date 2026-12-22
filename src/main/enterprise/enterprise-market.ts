@@ -15,14 +15,22 @@ export function parseMarketRequest(input: unknown): { path: string, connectionKe
   const workbenchList = endpoint === 'workbenches'
   const workbenchDetail = /^workbenches\/[a-f0-9]{32}$/u.test(endpoint)
   const workbenchArtifact = /^workbenches\/[a-f0-9]{32}\/versions\/[a-f0-9]{32}\/artifact$/u.test(endpoint)
+  const workbenchAccess = endpoint === 'workbenches/access'
   const binary = pluginArtifact || workbenchArtifact
-  if (!binary && !workbenchList && !workbenchDetail && !['capabilities', 'catalog', 'sync'].includes(endpoint)) throw invalid()
+  if (!binary && !workbenchList && !workbenchDetail && !workbenchAccess &&
+      !['capabilities', 'catalog', 'sync'].includes(endpoint)) throw invalid()
   if (endpoint === 'catalog') {
     if ([...url.searchParams.keys()].some(key => !['q', 'page', 'size'].includes(key))) throw invalid()
   } else if (workbenchList) {
     if ([...url.searchParams.keys()].some(key => !['page', 'size'].includes(key))) throw invalid()
   } else if (url.search) throw invalid()
-  if ((endpoint === 'sync') !== (value.body !== undefined)) throw invalid()
+  if ((endpoint === 'sync' || workbenchAccess) !== (value.body !== undefined)) throw invalid()
   if ((workbenchList || workbenchDetail || workbenchArtifact) && value.body !== undefined) throw invalid()
+  if (workbenchAccess) {
+    const body = value.body
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw invalid()
+    const ids = (body as Record<string, unknown>).workbench_ids
+    if (!Array.isArray(ids) || ids.length > 100 || ids.some(id => typeof id !== 'string' || !/^[a-f0-9]{32}$/u.test(id))) throw invalid()
+  }
   return { path, connectionKey: value.connectionKey, ...(value.body === undefined ? {} : { body: value.body }), binary }
 }
