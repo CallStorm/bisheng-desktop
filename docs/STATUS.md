@@ -1,3 +1,42 @@
+## 2026-12-17 — 客户端 1.0.5 发布到内网下载站（工作台市场表格化）
+
+- 改动：工作台市场与已安装两个页签改为表格（名称 / 版本 / 更新时间 / 详情 / 下载量 + 右侧操作列）；表头与列内容对齐——上一版写的 `max(var(--dsh-wb-actions-width,0px),max-content)` 非法（`max()` 不接受 `max-content` 关键字），整条 `grid-template-columns` 失效导致表头塌成竖排，现改为 `minmax(var(--dsh-wb-actions-width,0px),max-content)`，并由 `useLayoutEffect` 测量最宽的操作单元写回面板变量，表头行与数据行共用同一操作列宽度；两个页签对同一工作台显示同一套中文名称、版本与描述；已安装列表的更新时间取该工作台的已发布版本日期；下载量读取企业目录的 `download_count`（`parseWorkbenchListItem` → `downloadCount`），目录未提供计数时显示占位符。
+- 版本号 `package.json` 由 1.0.4 升到 1.0.5（`package-lock.json` 同步），`npm run package:win` 出包，`scripts/finalize-windows-release.mjs` 依据安装包重新生成 `.blockmap` 与 `latest.yml`，产物整理到 `dist/release-1.0.5/`：`updates/latest/` 下安装包、`.blockmap` 与 `latest.yml`，`downloads/` 下站点用安装包副本与 `manifest.json`，`releases/releases.json` 追加 1.0.5 客户端条目（2026年12月17日）。已核对 `dist/win-unpacked/resources/app.asar`：内含本次工作台表格改动与版本号 1.0.5。
+- 发布沿用既有手工流程：SSH 到 10.73.2.11，把文件放到站点静态根 `/data/bisheng-site/www`（容器 `bisheng-site` 以 nginx:alpine 只读挂载该目录），更新源为 `/updates/latest/`，下载页为 `/downloads/`，发布说明为 `/releases/`。发布前把同名文件备份到 `/data/bisheng-site/backup-1.0.5-20261217-150930/`；安装包在 `updates/latest` 与 `downloads` 两处保持硬链接（inode 6946877），权限 0644。
+- 验证：站点 `latest.yml` 为 `version: 1.0.5`，size 271260473，sha512 `5Vqm0cbkYWW8f08DBirRnTexn1CoqRuPzpUV5TFrYS0KAK2VUi9PAnkepDB8RwxldubgI+QzHnzc+byqwlMWrQ==`；服务器侧安装包摘要与 `latest.yml`、`downloads/manifest.json` 三方一致；完整下载后的 sha512 与 `latest.yml`、`manifest.json` 一致；`releases/releases.json` 客户端版本为 1.0.5 / 1.0.4 / 1.0.3 / 1.0.2 / 1.0.1。
+- 打包注意：`npm run package:win` 首次在把 `dist/win-unpacked.tmp` 改名为 `dist/win-unpacked` 时报 EPERM（上一版残留目录 + 杀软占用），删掉残留目录后单独重跑 `node scripts/electron-builder-windows.mjs --win --x64 --publish never` 成功出包；`--publish never` 不会生成 `latest.yml`，因此改用仓库的 `scripts/finalize-windows-release.mjs` 从安装包生成更新元数据。
+- 限制（沿用既有）：内网更新源是明文 HTTP 且安装包无 Authenticode 签名，更新完整性只能依赖 `latest.yml` 里的 sha512。
+- 未验证：本机已安装客户端仍是 1.0.2（其 `app.asar` 为本机临时补丁），需用户在客户端内点更新安装 1.0.5 后验收工作台市场表格与名称统一效果。
+
+## 2026-12-08 — 客户端 1.0.4 修复内网更新被发布者签名校验拒绝
+
+- 现象：本机已安装的 1.0.2 客户端里点「检查更新」，下载内网 1.0.3 安装包后报 `New version 1.0.3 is not signed by the application owner: publisherNames: Beijing Shuju Xiangsu`，更新被拒。
+- 根因：内网安装包没有 Authenticode 签名（`Get-AuthenticodeSignature` 为 `NotSigned`，本机证书库与 CI 都没有可用签名证书），而 `build.win.verifyUpdateCodeSignature` 为 `true`、`build.win.signtoolOptions.publisherName` 写死发布者，electron-builder 因此把 `publisherName` 写进生成的 `app-update.yml`；electron-updater 又是从**正在运行的已安装客户端**自己的 `resources/app-update.yml` 读取发布者，再拿未签名安装包去比对，必然失败。该配置从最早版本就存在，是继承上游签名发布契约带来的长期隐患，不是 1.0.3 的回归。
+- 修复两处：① `package.json` 的 `build.win.verifyUpdateCodeSignature` 改为 `false`，新构建不再写 `publisherName`，`dist/win-unpacked/resources/app-update.yml` 只剩 provider / url / updaterCacheDirName；② `src/main/update/update-manager.ts` 在 `configureUpdater()` 里替换 `NsisUpdater` 的 `verifyUpdateCodeSignature`，客户端不再做发布者签名比对，这样即使磁盘上的 `app-update.yml` 还留着旧 `publisherName`（早于本次构建安装的版本）也能继续更新。
+- 过渡：electron-updater 读的是运行中客户端自己的配置文件，已装好的 1.0.2 / 1.0.3 无法靠新包自救，需先手动装一次 1.0.4。本机已把已安装 1.0.2 的 `resources/app-update.yml` 里的 `publisherName` 去掉（原文件备份为同目录 `app-update.yml.bak-20261208`），客户端重启后即可在客户端内直接更新到 1.0.4。
+- 验证：用真实 electron-updater 的 `NsisUpdater.verifySignature` 跑了两边——旧配置返回 `publisherNames: Beijing Shuju Xiangsu ... not digitally signed`（与用户报错一致），修复后的配置返回 `null` 放行。1.0.4 已发布到 `http://10.73.2.11:9999/`：`latest.yml` 为版本 1.0.4，sha512 `eOI8BU1XLbmAsOVZUcBaXADJKO0IgAy/Fq7LkORKFH+Pw520w8fhA1zmy+YG6TiGXxEF6G1rkGu6ZFYf3j1BIg==`，size 271269002；完整下载后 sha512 与 `latest.yml`、`downloads/manifest.json` 三方一致，两处安装包为同一硬链接且权限 0644；旧文件备份在 `/data/bisheng-site/backup-1.0.4-20261208-172440/`。
+- 回归：新增 `test/update-signature.test.ts`（2 项，覆盖未签名安装包被接受、非 Windows 更新器不被改动）；`test/update-rollout.test.ts` 的 electron-updater mock 补上 `NsisUpdater` 导出。`test/release.test.ts` 的发布契约断言按内网实际配置更新（产品名 NestAI、更新源为内网地址、`verifyUpdateCodeSignature` 为 false）。类型检查通过；专项 3 文件 39 项中 2 项失败，为本机既有的上游过期断言（开发通道产品名 `BISHENG Dev`、README 指向上游站点），与本次改动无关。
+- 打包副作用（既有）：`npm run package:win` 结束会把工作区 `package.json` 的 `scripts` / `devDependencies` / `keywords` 抹掉，本次已从 HEAD 恢复，只保留版本号 1.0.4 与 `verifyUpdateCodeSignature: false` 两处改动。
+- 限制：内网更新源是明文 HTTP 且安装包无签名，更新完整性只能依赖 `latest.yml` 里的 sha512；真正的来源可信需要给内网渠道配一个代码签名证书（或改用 HTTPS），拿到证书后再把 `verifyUpdateCodeSignature` 打开，详见 [发布手册](release-runbook.md)。
+- 未验证：本机已安装客户端仍是 1.0.2，需重启客户端后由用户在客户端内点更新完成安装并验收。
+
+## 2026-12-08 — 客户端 1.0.3 发布到内网下载站
+
+- 版本号 `package.json` 由 1.0.2 升到 1.0.3，`npm run package:win` 出包，产物落在 `dist/release-1.0.3/`：`updates/latest/` 下安装包、`.blockmap` 与 `latest.yml`，`downloads/` 下站点用安装包副本，`releases/releases.json` 追加 1.0.3 客户端条目（2026年12月8日）。
+- 发布沿用既有手工流程：SSH 到 10.73.2.11，把文件放到站点静态根 `/data/bisheng-site/www`（容器 `bisheng-site` 以 nginx:alpine 只读挂载该目录），更新源为 `/updates/latest/`（`location /updates/` 段），下载页为 `/downloads/`，发布说明为 `/releases/`。发布前先把 1.0.2 的同名文件备份到 `/data/bisheng-site/backup-1.0.3-20261208-140017/`，安装包在 `updates/latest` 与 `downloads` 两处保持硬链接。
+- 首次上传后站点返回 403：SFTP 建出的文件权限是 0640 root:root，nginx worker 读不到（原文件为 0644）。对已发布文件 `chmod 644` 后复验通过——`latest.yml` 为 `version: 1.0.3`，两处安装包 Content-Length 均为 271268936，`.blockmap` 282678，完整下载的 sha512 与 `latest.yml`、`downloads/manifest.json` 三方一致，`releases.json` 客户端版本为 1.0.3 / 1.0.2 / 1.0.1。
+- 注意：`/downloads/` 目录本身 403 是 nginx 未开 autoindex 的既有行为，文件下载不受影响。
+- 收尾时发现工作区 `package.json` 被打包流程遗留删除（`git status` 显示 `D`），已从 HEAD 恢复并只重写版本号为 1.0.3；恢复后确认 `dist/win-unpacked/resources/app.asar` 内 `package.json` 版本为 1.0.3，且 `node_modules/dsh-desktop-client-ui/client.js` 已含 `PRIMARY_WEB_ENTRIES` / `PRIMARY_PANEL_IDS` 新导航逻辑。专项 2 文件 / 57 项与类型检查复测通过。
+- 未验证：本机已安装的客户端仍是 1.0.2，需用户下载安装 1.0.3 并重启后再验收左侧导航新布局。
+
+## 2026-12-08 — 桌面左侧直接展示企业模块，插件收进「更多」
+
+- 桌面左侧导航此前只有「插件」一行加「更多」下拉，知识空间、应用、发现广场等企业模块全部藏在「更多」里。现在知识空间、应用、发现广场与官方插件提供的「自动化任务」各自成为左侧一行；「更多」保留插件面板、订阅、工具与技能等其余入口。
+- 企业网页只上报授权、名称与路径，导航顺序由宿主决定：`packages/dsh-desktop-client-ui/client.js` 的 `PrimaryNavigation` 用 `PRIMARY_WEB_ENTRIES`（知识空间、应用、发现广场）与 `PRIMARY_PANEL_IDS`（自动化任务）固定直显入口，其余企业模块与插件面板进入「更多」；插件面板不再是独立行，「更多」高亮跟随当前入口。
+- 回归：`test/desktop-client-ui.test.ts` 新增两条导航布局用例（直显入口与「更多」内容、缺少自动化任务插件时不留空行），`test/desktop-modes-ui.test.mjs` 的导航用例按新契约更新。专项 2 文件 / 57 项与类型检查通过。
+- 该文件内品牌色断言（`#000000` → `#00477F`、图形 8 → 3 段）是 NestAI 更名遗留的过期断言，本次一并修正。完整回归仍有 31 个文件 / 65 项失败，均为本机既有的环境相关失败（含 ppt/office 运行时、企业市场、启动配置等），与本次改动无关；改动前后失败集合逐项对比无新增。
+- 未验证：Windows 安装版已出包（`dist/bisheng-windows-x64-setup.exe`），包内 `app.asar` 的 `dsh-desktop-client-ui/client.js` 已含新导航逻辑；安装与真实账号下的左侧排布、「更多」菜单内容及交互验收待用户执行，Agent 未自行关闭或重启客户端。
+
 ## 2026-11-03 — 桌面云端会话删除
 
 - 云端会话行新增“更多 → 删除”，通过 Harness Menu / Modal 提供中英文确认、处理中状态、取消和失败重试。确认后调用毕昇现有 `DELETE /api/v1/chat/{chat_id}`，删除当前会话后返回新聊天。
