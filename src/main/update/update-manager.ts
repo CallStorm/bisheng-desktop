@@ -22,7 +22,7 @@ import {
   writeSkippedVersion
 } from './skipped-version'
 
-const { autoUpdater } = electronUpdater
+const { autoUpdater, NsisUpdater } = electronUpdater
 const TRANSIENT_STATUS_MS = 8_000
 const UPDATES_UNAVAILABLE_MESSAGE = 'Online updates are unavailable in this build.'
 
@@ -208,6 +208,7 @@ function configureUpdater(): void {
   autoUpdater.allowDowngrade = false
   autoUpdater.autoInstallOnAppQuit = AUTO_INSTALL_ON_APP_QUIT
   autoUpdater.allowPrerelease = false
+  disablePublisherSignatureCheck()
   autoUpdater.logger = {
     info: (...args: unknown[]) => console.info('[updater]', ...args),
     warn: (...args: unknown[]) => console.warn('[updater]', ...args),
@@ -240,6 +241,23 @@ function configureUpdater(): void {
   autoUpdater.on('error', (error) => {
     transition({ type: 'error', message: errorMessage(error) })
   })
+}
+
+/**
+ * The update channel serves installers that carry no Authenticode signature:
+ * the packaging pipeline has no code-signing certificate, so a publisher
+ * match could never succeed. electron-updater takes the publisher name from
+ * the installed app's own app-update.yml — which still names the publisher of
+ * the signed upstream channel — and then refuses the download with
+ * ERR_UPDATER_INVALID_SIGNATURE. Replacing the verifier keeps every update
+ * installable, including for clients whose app-update.yml was written by an
+ * earlier build.
+ */
+function disablePublisherSignatureCheck(): void {
+  // Only the Windows installer updater verifies a publisher signature, and a
+  // missing class must not take the whole update manager down with it.
+  if (typeof NsisUpdater !== 'function' || !(autoUpdater instanceof NsisUpdater)) return
+  autoUpdater.verifyUpdateCodeSignature = async () => null
 }
 
 function transition(event: UpdateStateEvent, manualOverride?: boolean): void {

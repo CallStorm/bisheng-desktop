@@ -21,7 +21,9 @@ const mocks = vi.hoisted(() => ({
   }
 }))
 
-vi.mock('electron-updater', () => ({ default: { autoUpdater: mocks.updater } }))
+vi.mock('electron-updater', () => ({
+  default: { autoUpdater: mocks.updater, NsisUpdater: class FakeNsisUpdater {} }
+}))
 vi.mock('electron', () => ({
   app: {
     isPackaged: true,

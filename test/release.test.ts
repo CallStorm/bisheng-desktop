@@ -355,17 +355,19 @@ describe('GitHub release contract', () => {
 
     expect(packageJson.dependencies['electron-updater']).toBeTruthy()
     expect(packageJson.build.appId).toBe('io.bisheng')
-    expect(packageJson.build.productName).toBe('BISHENG')
+    expect(packageJson.build.productName).toBe('NestAI')
     expect(packageJson.build.protocols).toEqual([
-      { name: 'BISHENG Enterprise Login', schemes: ['bisheng'] }
+      { name: 'NestAI Enterprise Login', schemes: ['bisheng'] }
     ])
     expect(packageJson.build.publish).toEqual([
       {
         provider: 'generic',
-        url: 'https://dshdesktop.com/work/updates/latest/'
+        url: 'http://10.73.2.11:9999/updates/latest/'
       }
     ])
-    expect(packageJson.build.win.verifyUpdateCodeSignature).toBe(true)
+    // The internal channel publishes unsigned installers, so the updater must
+    // not demand a publisher signature it can never match.
+    expect(packageJson.build.win.verifyUpdateCodeSignature).toBe(false)
     expect(packageJson.build.win.signtoolOptions.publisherName).toBe('Beijing Shuju Xiangsu Intelligence Technology Co., Ltd.')
     for (const asset of [
       'latest-mac-arm64.yml',
