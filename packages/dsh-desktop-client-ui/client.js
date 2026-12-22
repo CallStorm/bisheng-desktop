@@ -794,6 +794,13 @@ interaction.observe(document.documentElement, { attributes: true, attributeFilte
       return React.createElement('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: id === 'more' ? 3 : 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
         React.createElement('path', { d: NAV_ICON_PATHS[id === 'capabilities' ? 'skills' : id] || NAV_ICON_PATHS.apps }))
     }
+    // The desktop chrome decides which destinations stay visible in the sidebar.
+    // The enterprise page reports grants, labels and paths; the host owns the
+    // navigation order. Knowledge, apps and the discovery square are one click
+    // away, the schedule page joins them, and the plugin panel together with the
+    // remaining modules (channels, tools and skills) stays behind 更多.
+    const PRIMARY_WEB_ENTRIES = ['knowledge', 'apps', 'square']
+    const PRIMARY_PANEL_IDS = ['schedules']
     function PrimaryNavigation({ wide, renderAction, expandSidebar, panels, selectPanel, renderPanelIcon, navigation, t }) {
       const state = React.useSyncExternalStore(navigation.subscribe, navigation.snapshot)
       const [menuOpen, setMenuOpen] = React.useState(false)
@@ -810,19 +817,40 @@ interaction.observe(document.documentElement, { attributes: true, attributeFilte
       const entries = state.connected ? state.navigation?.entries || [] : []
       const activeId = state.mode === 'chat' ? entries.find(entry => entry.active)?.id : undefined
       const plugins = panels.find(panel => panel.id === 'plugins')
-      const morePanels = panels.filter(panel => panel.id !== 'plugins')
+      const primaryEntries = entries.filter(entry => PRIMARY_WEB_ENTRIES.includes(entry.id))
+      const overflowEntries = entries.filter(entry => !PRIMARY_WEB_ENTRIES.includes(entry.id))
+      const primaryPanels = panels.filter(panel => PRIMARY_PANEL_IDS.includes(panel.id))
+      const overflowPanels = panels.filter(panel => panel.id !== 'plugins' && !PRIMARY_PANEL_IDS.includes(panel.id))
+      // 更多 opens the plugin panel first, then the modules that are not shown
+      // directly. The plugin panel used to be a row of its own above 更多.
       const items = [
-        ...entries.map(entry => ({ id: `web:${entry.id}`, label: entry.label, icon: React.createElement(NavigationIcon, { id: entry.id }) })),
-        ...morePanels.map(panel => ({ id: `local:${panel.id}`, label: panel.label, icon: renderPanelIcon(panel.id) }))
+        ...(plugins ? [{ id: `local:${plugins.id}`, label: plugins.label, icon: renderPanelIcon(plugins.id) }] : []),
+        ...overflowEntries.map(entry => ({ id: `web:${entry.id}`, label: entry.label, icon: React.createElement(NavigationIcon, { id: entry.id }) })),
+        ...overflowPanels.map(panel => ({ id: `local:${panel.id}`, label: panel.label, icon: renderPanelIcon(panel.id) }))
       ]
+      const overflowActive = overflowEntries.some(entry => entry.id === activeId) ||
+        (state.mode === 'work' && (state.activePanelId === 'plugins' || overflowPanels.some(panel => panel.id === state.activePanelId)))
       return React.createElement('nav', { className: 'dshPrimaryNavigation', 'data-wide': wide, 'aria-label': t('navigation') },
-        plugins && renderAction({ id: plugins.id, label: plugins.label, icon: renderPanelIcon(plugins.id), active: state.mode === 'work' && state.activePanelId === plugins.id, onClick: () => { setMenuOpen(false); navigation.select('work'); selectPanel(plugins.id) } }),
+        ...primaryEntries.map(entry => renderAction({
+          id: entry.id,
+          label: entry.label,
+          icon: React.createElement(NavigationIcon, { id: entry.id }),
+          active: state.mode === 'chat' && entry.active,
+          onClick: () => { setMenuOpen(false); void navigation.openPage(entry.id) }
+        })),
+        ...primaryPanels.map(panel => renderAction({
+          id: panel.id,
+          label: panel.label,
+          icon: renderPanelIcon(panel.id),
+          active: state.mode === 'work' && state.activePanelId === panel.id,
+          onClick: () => { setMenuOpen(false); navigation.select('work'); selectPanel(panel.id) }
+        })),
         items.length > 0 && React.createElement(Menu, {
           open: menuOpen, onClose: () => setMenuOpen(false), items, autoFocus: true, dense: true,
           className: 'dshNavigationMenu', listClassName: 'dshNavigationMenuList',
-          selectedId: activeId ? `web:${activeId}` : undefined,
+          selectedId: overflowEntries.some(entry => entry.id === activeId) ? `web:${activeId}` : undefined,
           onSelect: id => { setMenuOpen(false); if (id.startsWith('web:')) void navigation.openPage(id.slice(4)); else { navigation.select('work'); selectPanel(id.slice(6)) } },
-          anchor: renderAction({ id: 'more', label: t('moreNavigation'), icon: React.createElement(NavigationIcon, { id: 'more' }), active: Boolean(activeId) || (state.mode === 'work' && morePanels.some(panel => panel.id === state.activePanelId)), expanded: menuOpen, onClick: () => { if (!wide) expandSidebar(); setMenuOpen(open => !open) } })
+          anchor: renderAction({ id: 'more', label: t('moreNavigation'), icon: React.createElement(NavigationIcon, { id: 'more' }), active: overflowActive, expanded: menuOpen, onClick: () => { if (!wide) expandSidebar(); setMenuOpen(open => !open) } })
         }))
     }
     // Work overlays use viewport coordinates. Isolate stacking while keeping

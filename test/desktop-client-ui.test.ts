@@ -10,6 +10,125 @@ interface Registration {
   component: (props: Record<string, unknown>) => unknown
 }
 
+interface NavigationRow {
+  id: string
+  label: string
+  active?: boolean
+  onClick?: () => void
+}
+
+/** One rendered element of the navigation: a row, a panel icon or the 更多 menu. */
+interface RenderedElement {
+  type: unknown
+  props: {
+    id?: string
+    label?: string
+    active?: boolean
+    onClick?: () => void
+    items?: unknown
+    onSelect?: (id: string) => void
+  }
+}
+
+/**
+ * Load the desktop client plugin in a sandbox with a minimal React double, so the
+ * navigation rows and the 更多 menu can be asserted as the user sees them.
+ */
+async function loadDesktopClientUi(): Promise<{
+  registrations: Registration[]
+  render: (props: Record<string, unknown>) => {
+    type: unknown
+    props: Record<string, unknown>
+  }
+}> {
+  const source = await readFile(
+    path.join(projectRoot, 'packages', 'dsh-desktop-client-ui', 'client.js'),
+    'utf8'
+  )
+  let definition:
+    | {
+        factory: (require: (id: string) => unknown) => {
+          apply: (ctx: unknown) => void
+          inject: string[]
+        }
+      }
+    | undefined
+  const appended: Array<{ textContent?: string }> = []
+  const document = {
+    getElementById: vi.fn(() => null),
+    createElement: vi.fn(() => ({ id: '', dataset: {}, textContent: '', remove: vi.fn() })),
+    head: { appendChild: (node: { textContent?: string }) => appended.push(node) }
+  }
+  vm.runInNewContext(source, {
+    document,
+    navigator: { language: 'zh-CN' },
+    window: {
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      __ModuleLoader__: {
+        load: (value: typeof definition) => {
+          definition = value
+        }
+      }
+    }
+  })
+  const createElement = (
+    type: unknown,
+    props: Record<string, unknown> | null,
+    ...children: unknown[]
+  ): { type: unknown; props: Record<string, unknown> } => ({
+    type,
+    props: { ...props, children }
+  })
+  const registrations: Registration[] = []
+  const plugin = definition!.factory((id) => {
+    if (id === 'react') {
+      return {
+        createElement,
+        useEffect: () => undefined,
+        useState: (initial: unknown) => [initial, vi.fn()],
+        useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) => snapshot()
+      }
+    }
+    if (id === '@deepseek-ai/dsh-client-ui-primitives') {
+      return { Menu: vi.fn(), MenuItemButton: vi.fn() }
+    }
+    throw new Error(`Unexpected client dependency: ${id}`)
+  })
+  plugin.apply({
+    slots: {
+      inject: (_name: string, callback: () => unknown): unknown => {
+        const result = callback()
+        if (result && typeof result === 'object' && Symbol.iterator in result) {
+          for (const _entry of result as Iterable<unknown>) void _entry
+        }
+        return result
+      },
+      register: (
+        config: Registration['config'],
+        component: Registration['component']
+      ): (() => void) => {
+        registrations.push({ config, component })
+        return () => undefined
+      }
+    },
+    locale: {
+      register: () => () => undefined,
+      bind: () => (key: string) => key
+    },
+    remote: { session: { openWorkspacePath: () => Promise.resolve({ ok: true, value: { opened: true } }) } },
+    effect: () => undefined
+  })
+  const primaryNavigation = registrations.find(
+    ({ config }) => config.name === 'sidebar.primaryNavigation'
+  )!.component
+  return {
+    registrations,
+    render: (props) =>
+      primaryNavigation(props) as { type: unknown; props: Record<string, unknown> }
+  }
+}
+
 describe('BISHENG client slot occupants', () => {
   it('keeps BISHENG artwork in mark seats while removing the wide sidebar wordmark', async () => {
     const source = await readFile(
@@ -167,8 +286,10 @@ describe('BISHENG client slot occupants', () => {
       props: Record<string, unknown>
     }>
     expect(markField?.type).toBe('rect')
-    expect(markField?.props.fill).toBe('#000000')
-    expect(markPaths).toHaveLength(8)
+    // The inline mark copies build/bisheng-logo-mark.svg, which the NestAI
+    // rebrand left in the BISHENG blue; the old black placeholder is gone.
+    expect(markField?.props.fill).toBe('#00477F')
+    expect(markPaths).toHaveLength(3)
     expect(markPaths.every(({ type, props }) => type === 'path' && props.fill === 'white')).toBe(true)
 
     const heroMark = registrations.find(
@@ -190,8 +311,8 @@ describe('BISHENG client slot occupants', () => {
     }>
     const [heroField, ...heroPaths] = heroChildren
     expect(heroField?.type).toBe('rect')
-    expect(heroField?.props.fill).toBe('#000000')
-    expect(heroPaths).toHaveLength(8)
+    expect(heroField?.props.fill).toBe('#00477F')
+    expect(heroPaths).toHaveLength(3)
     expect(heroPaths.every(({ type, props }) => type === 'path' && props.fill === 'white')).toBe(true)
     const branding = { welcomeMessage: 'Team workspace', assistantIcon: { enabled: true, image: 'https://enterprise.example/custom.svg' } }
     const navigation = { subscribe: vi.fn(), snapshot: () => ({ navigation: { branding } }) }
@@ -203,6 +324,92 @@ describe('BISHENG client slot occupants', () => {
     branding.assistantIcon.enabled = false
     expect(registrations.find(({ config }) => config.name === 'conversation.hero.brand.mark')!.component({ size: 34, navigation })).toBeNull()
 
+  })
+
+  it('shows the enterprise modules in the sidebar and moves the plugin panel behind 更多', async () => {
+    const { render } = await loadDesktopClientUi()
+    const openPage = vi.fn()
+    const select = vi.fn()
+    const selectPanel = vi.fn()
+    const entries = [
+      { id: 'knowledge', label: '知识空间', path: '/knowledge', active: false, primary: true },
+      { id: 'channel', label: '订阅', path: '/channel', active: false, primary: false },
+      { id: 'apps', label: '应用', path: '/apps', active: false, primary: true },
+      { id: 'capabilities', label: '工具与技能', path: '/capabilities', active: false, primary: false },
+      { id: 'square', label: '发现广场', path: '/square', active: false, primary: false }
+    ]
+    const panels = [
+      { id: 'plugins', label: '插件' },
+      { id: 'schedules', label: '自动化任务' }
+    ]
+    const nav = render({
+      wide: true,
+      panels,
+      selectPanel,
+      renderAction: (props: NavigationRow) => ({ type: 'row', props }),
+      renderPanelIcon: (id: string) => ({ type: 'icon', props: { id } }),
+      navigation: {
+        subscribe: vi.fn(),
+        snapshot: () => ({ mode: 'chat', connected: true, navigation: { entries } }),
+        openPage,
+        select
+      },
+      t: (key: string) => key
+    })
+    const children = nav.props.children as RenderedElement[]
+    const rows = children.filter((child) => child?.type === 'row')
+    const menu = children.find((child) => Array.isArray(child?.props.items))
+
+    // 知识空间、应用、发现广场 and 自动化任务 stay directly visible; the plugin
+    // panel is no longer a row of its own.
+    expect(rows.map((row) => row.props.label)).toEqual(['知识空间', '应用', '发现广场', '自动化任务'])
+    expect(rows.some((row) => row.props.label === '插件')).toBe(false)
+
+    // 更多 keeps the plugin panel first, then the modules that are not shown directly.
+    expect((menu?.props.items as Array<{ id: string; label: string }>).map((item) => item.id)).toEqual([
+      'local:plugins',
+      'web:channel',
+      'web:capabilities'
+    ])
+
+    rows[0]?.props.onClick?.()
+    expect(openPage).toHaveBeenCalledWith('knowledge')
+    rows[3]?.props.onClick?.()
+    expect(select).toHaveBeenCalledWith('work')
+    expect(selectPanel).toHaveBeenCalledWith('schedules')
+
+    menu?.props.onSelect?.('local:plugins')
+    expect(selectPanel).toHaveBeenCalledWith('plugins')
+    menu?.props.onSelect?.('web:channel')
+    expect(openPage).toHaveBeenCalledWith('channel')
+  })
+
+  it('drops the 自动化任务 row when the schedule plugin is not installed', async () => {
+    const { render } = await loadDesktopClientUi()
+    const nav = render({
+      wide: true,
+      panels: [{ id: 'plugins', label: '插件' }],
+      selectPanel: vi.fn(),
+      renderAction: (props: NavigationRow) => ({ type: 'row', props }),
+      renderPanelIcon: (id: string) => ({ type: 'icon', props: { id } }),
+      navigation: {
+        subscribe: vi.fn(),
+        snapshot: () => ({
+          mode: 'chat',
+          connected: true,
+          navigation: { entries: [{ id: 'knowledge', label: '知识空间', path: '/knowledge', active: false, primary: true }] }
+        }),
+        openPage: vi.fn(),
+        select: vi.fn()
+      },
+      t: (key: string) => key
+    })
+    const children = nav.props.children as RenderedElement[]
+    const rows = children.filter((child) => child?.type === 'row')
+    const menu = children.find((child) => Array.isArray(child?.props.items))
+
+    expect(rows.map((row) => row.props.label)).toEqual(['知识空间'])
+    expect((menu?.props.items as Array<{ id: string }>).map((item) => item.id)).toEqual(['local:plugins'])
   })
 
   it('reuses the upstream preview-badge styling for the enterprise label', async () => {

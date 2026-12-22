@@ -376,7 +376,7 @@ it('hides Chat mode selection on pushed local state while the URL is still new',
   expect(ui.picker()).not.toBeNull()
 })
 
-it('shares account navigation across Chat and Work and keeps Plugins directly accessible alongside More', async () => {
+it('shares account navigation across Chat and Work and keeps Plugins behind More', async () => {
   const ui = await mount(true)
   await ui.navigation([
     { id: 'knowledge', label: 'Knowledge', path: '/knowledge', primary: true, active: false },
@@ -385,16 +385,18 @@ it('shares account navigation across Chat and Work and keeps Plugins directly ac
   expect(ui.picker()).toBeNull()
   const sidebar = container.querySelector('aside')
   expect(sidebar.textContent).not.toContain('Welcome')
-  expect(sidebar.querySelector('[data-navigation-id=knowledge]')).toBeNull()
+  // 知识空间 is a row of its own now; the plugin panel moved behind 更多.
+  expect(sidebar.querySelector('[data-navigation-id=knowledge]')).not.toBeNull()
+  expect(sidebar.querySelector('[data-navigation-id=plugins]')).toBeNull()
   const openMore = () => act(async () => sidebar.querySelector('[data-navigation-id=more]').click())
   const choose = label => act(async () => [...sidebar.querySelectorAll('[role=menuitem]')].find(node => node.textContent === label).click())
   await openMore()
-  expect([...sidebar.querySelectorAll('[role=menuitem]')].map(node => node.textContent)).toEqual(['Knowledge', 'Skills'])
-  await choose('Knowledge')
+  expect([...sidebar.querySelectorAll('[role=menuitem]')].map(node => node.textContent)).toEqual(['Plugins', 'Skills'])
+  await act(async () => sidebar.querySelector('[data-navigation-id=knowledge]').click())
   expect(window.dshEnterpriseChat.openPage).toHaveBeenLastCalledWith('knowledge')
-  await act(async () => sidebar.querySelector('[data-navigation-id=plugins]').click())
-  expect(sidebar.querySelector('[data-navigation-id=plugins]').getAttribute('aria-current')).toBe('page')
-  expect(sidebar.querySelector('[data-navigation-id=more]').getAttribute('aria-current')).toBeNull()
+  await openMore()
+  await choose('Plugins')
+  expect(sidebar.querySelector('[data-navigation-id=more]').getAttribute('aria-current')).toBe('page')
   expect(ui.selected()).toBe('work')
   expect(ui.picker()).toBeNull()
   await openMore()
@@ -402,8 +404,8 @@ it('shares account navigation across Chat and Work and keeps Plugins directly ac
   expect(window.dshEnterpriseChat.openPage).toHaveBeenLastCalledWith('skills')
   expect(ui.selected()).toBe('chat')
   await ui.account(false)
-  expect(sidebar.querySelector('[data-navigation-id=plugins]')).not.toBeNull()
-  expect(sidebar.querySelector('[data-navigation-id=more]')).toBeNull()
+  expect(sidebar.querySelector('[data-navigation-id=plugins]')).toBeNull()
+  expect(sidebar.querySelector('[data-navigation-id=more]')).not.toBeNull()
 })
 
 it('starts a new conversation without forwarding the click event as a workspace identity', async () => {
