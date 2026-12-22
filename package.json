@@ -1,6 +1,6 @@
 {
   "name": "dsh-desktop",
-  "version": "1.0.2",
+  "version": "1.0.5",
   "description": "A cross-platform desktop shell for DeepSeek Harness.",
   "private": true,
   "type": "module",
@@ -535,8 +535,7 @@
           "bisheng"
         ]
       }
-    ]
-,
+    ],
     "afterSign": "scripts/notarize-macos.mjs"
   }
 }
