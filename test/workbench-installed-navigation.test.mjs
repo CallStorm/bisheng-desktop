@@ -11,7 +11,7 @@ let root
 let previousWindow, previousDocument, previousAct
 function client() {
   let exports
-  vm.runInNewContext(source.replace('return { apply, inject:', 'return { Preview, ScreenshotGallery, apply, inject:'), {
+  vm.runInNewContext(source.replace('return { apply, inject:', 'return { CardVisual, ScreenshotGallery, apply, inject:'), {
     window: { localStorage: { getItem: key => key === 'dsh-workbench-enabled' ? 'true' : null, setItem() {} }, __ModuleLoader__: { load({ factory }) {
       exports = factory(name => name === 'react' ? React : name === '@deepseek-ai/cordis' ? { Service: { tracker: Symbol() } } : { Switch: () => null })
     } } }, document: dom.window.document, setTimeout, clearTimeout, AbortController
@@ -128,9 +128,9 @@ describe('installed workbench navigation recovery', () => {
 
 describe('market preview image lifecycle', () => {
   it('prefers published images, tries each candidate once, and recovers after metadata changes', async () => {
-    const { Preview } = client()
+    const { CardVisual } = client()
     const entry = { id: 'example/animation', title: 'Animation', listed: true, screenshot: 'https://example.com/stale.png', screenshots: ['https://example.com/first.png', 'https://example.com/second.png'] }
-    const view = mount(Preview, entry)
+    const view = mount(CardVisual, entry)
     await view.render(entry)
     expect(view.node.querySelector('img').src).toBe(entry.screenshots[0])
     await view.error(view.node.querySelector('img'))

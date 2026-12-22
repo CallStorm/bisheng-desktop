@@ -178,7 +178,9 @@ describe('bundled workbench development guide', () => {
     const client = read('packages/dsh-desktop-workbenches/client.js')
     for (const doc of [SITE_DOCUMENTS.development, SITE_DOCUMENTS.acceptance, SITE_DOCUMENTS.developmentEn, SITE_DOCUMENTS.acceptanceEn]) {
       expect(client).toContain(`'${doc.url}'`)
-      expect(client).toContain(`'${doc.pageUrl}'`)
+      // The reading pages are only linked from the authoring panel, which the
+      // client no longer renders: authoring happens in the cloud now.
+      expect(client).not.toContain(`'${doc.pageUrl}'`)
     }
   })
 

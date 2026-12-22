@@ -10,13 +10,20 @@ const code = await readFile(new URL('../packages/dsh-desktop-workbenches/client.
 
 // Mount the public Market component and its real controller. Layout dimensions
 // are verified separately in Electron: jsdom only checks DOM/state/accessibility.
-async function mountCard({ state = 'normal', language = 'zh', listed = true, origin = 'market', evidence = {}, favorite = false, request = async () => { throw new Error('Unexpected network request') } } = {}) {
+async function mountCard({ state = 'normal', language = 'zh', listed = true, origin = 'market', evidence = {}, favorite = false, enterprise = false, actionWidth = 0, request = async () => { throw new Error('Unexpected network request') } } = {}) {
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost' })
   const previous = { window: globalThis.window, document: globalThis.document, act: globalThis.IS_REACT_ACT_ENVIRONMENT }
   globalThis.window = dom.window
   globalThis.document = dom.window.document
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   dom.window.localStorage.setItem('dsh-workbench-enabled', 'true')
+  if (enterprise) dom.window.__dshEnterpriseWorkbenchSnapshot = { known: true, connected: true, allowThirdPartyWorkbenches: false }
+  // jsdom has no layout, so the action cell width is reported by the fixture.
+  const measure = dom.window.Element.prototype.getBoundingClientRect
+  dom.window.Element.prototype.getBoundingClientRect = function () {
+    if (this.className === 'dshWbCardActions') return { width: actionWidth, height: 30, top: 0, left: 0, right: actionWidth, bottom: 30, x: 0, y: 0, toJSON() {} }
+    return measure.call(this)
+  }
   let client
   dom.window.__ModuleLoader__ = { load({ factory }) {
     client = factory(name => name === 'react' ? React : name === 'react-dom' ? { createPortal } : name === '@deepseek-ai/cordis' ? { Service: { tracker: Symbol('tracker') } } : { Switch: () => null, Toast: () => null })
@@ -25,7 +32,7 @@ async function mountCard({ state = 'normal', language = 'zh', listed = true, ori
   const locale = { active: language }
   const ctx = { fiber: { entry: { options: { name: 'helper' } } }, locale: { getSnapshot: () => locale, subscribe: () => () => {} } }
   const service = new client.Workbenches(ctx, request)
-  service.remoteCatalog = listed ? [{ id: 'owner/helper', owner: 'owner', repository: 'helper', name: 'Helper', url: 'https://github.com/owner/helper', category: 'other', categoryName: 'Other', version: state === 'normal' ? '1.0.0' : '1.1.0', distribution: { type: 'npm', name: 'helper', version: '1.1.0' }, description: { zh: 'Description '.repeat(40), en: 'Description '.repeat(40) }, screenshots: [], metrics: { githubStars: { value: 7 }, npmDownloads30d: { value: 12 } } }] : []
+  service.remoteCatalog = listed ? [{ id: 'owner/helper', owner: 'owner', repository: 'helper', name: 'Helper', url: 'https://github.com/owner/helper', category: 'other', categoryName: 'Other', version: state === 'normal' ? '1.0.0' : '1.1.0', distribution: { type: 'npm', name: 'helper', version: '1.1.0' }, description: { zh: 'Description '.repeat(40), en: 'Description '.repeat(40) }, screenshots: [], updatedAt: '2026-12-08T12:00:00.000Z', metrics: { githubStars: { value: 7 }, npmDownloads30d: { value: 12 } } }] : []
   const installed = state !== 'install-failure'
   if (installed) {
     service.native = { status: 'ready', bundles: { helper: { name: 'helper', installed: true, enabled: true, version: '1.0.0', removable: true } } }
@@ -48,6 +55,10 @@ async function mountCard({ state = 'normal', language = 'zh', listed = true, ori
   if (state === 'first-catalog-load') { service.remoteCatalog = []; service.catalogRefreshing = true }
   if (state === 'catalog-stale') { service.catalogLoaded = true; service.catalogStale = true }
   if (favorite) service.state.favorites = ['owner/helper']
+  if (enterprise) service.enterpriseCatalog = [
+    { id: 'a'.repeat(32), identityKind: 'repository', workbenchKey: 'owner/helper', legacyId: null, packageName: 'helper', displayName: 'helper', description: 'Published description', verificationLevel: 'static', updatedAt: '2026-12-08T12:00:00.000Z', downloadCount: 42, currentVersion: { id: 'b'.repeat(32), version: '1.1.0' } },
+    { id: 'c'.repeat(32), identityKind: 'repository', workbenchKey: 'owner/other', legacyId: null, packageName: 'other', displayName: 'Other published name', description: 'Published description', verificationLevel: 'static', updatedAt: '2026-12-08T12:00:00.000Z', currentVersion: { id: 'd'.repeat(32), version: '2.0.0' } }
+  ]
   if (state === 'loading') service.installing = 'owner/helper'
   if (state === 'restart') service.pendingRestart.add('owner/helper')
   if (state === 'install-failure' || state === 'update-failure') service.installFailures.set('owner/helper', { kind: state.split('-')[0], message: 'Could not download package: fetch failed '.repeat(20) })
@@ -152,7 +163,7 @@ describe('compact workbench card states', () => {
       expect(progress.textContent).toBe(label)
       expect(progress.querySelector('svg')).not.toBeNull()
       expect(ui.document.querySelectorAll('article')).toHaveLength(1)
-      expect(ui.document.querySelector('.dshWbMediaOpen').disabled).toBe(false)
+      expect(ui.document.querySelector('.dshWbRoundButton').disabled).toBe(false)
       expect(ui.document.querySelector('.dshWbFavorite').disabled).toBe(false)
       expect(ui.document.querySelector('.dshWbRefresh').getAttribute('aria-busy')).toBe('true')
     } finally { await ui.close() }
@@ -183,13 +194,14 @@ describe('compact workbench card states', () => {
       const card = ui.document.querySelector('article.dshWbCard')
       expect(card.querySelector('.dshWbMetrics')).toBeNull()
       expect(card.querySelector('.dshWbTitleLink').tagName).toBe('SPAN')
-      expect(card.querySelector('.dshWbRoundButton')).toBeNull()
+      // The detail action stays available; only the GitHub link disappears.
+      expect(card.querySelector('a.dshWbRoundButton')).toBeNull()
       expect(card.querySelector('.dshWbFavorite')).toBeNull()
       expect(card.querySelector('.dshWbAuthor')).not.toBeNull()
       expect(card.querySelector('.dshWbCardVersion')).not.toBeNull()
       expect(card.querySelector('.dshWbRunSwitch')).not.toBeNull()
       expect(card.querySelector('.dshWbUninstall')).not.toBeNull()
-      await React.act(async () => card.querySelector('.dshWbMediaOpen').click())
+      await React.act(async () => card.querySelector('.dshWbRoundButton').click())
       const detail = ui.document.querySelector('[role="dialog"]')
       expect(detail).not.toBeNull()
       expect(detail.querySelector('.dshWbMetrics')).toBeNull()
@@ -210,7 +222,7 @@ describe('compact workbench card states', () => {
       expect(card).not.toBeNull()
       expect(card.querySelector('.dshWbMetrics')).toBeNull()
       expect(card.querySelector('.dshWbTitleLink').tagName).toBe('SPAN')
-      expect(card.querySelector('.dshWbRoundButton')).toBeNull()
+      expect(card.querySelector('a.dshWbRoundButton')).toBeNull()
       const removeFavorite = card.querySelector('.dshWbFavorite')
       expect(removeFavorite.getAttribute('aria-label')).toBe(label)
       expect(removeFavorite.getAttribute('aria-pressed')).toBe('true')
@@ -240,7 +252,7 @@ describe('compact workbench card states', () => {
       const card = ui.document.querySelector('article.dshWbCard')
       expect(card).not.toBeNull()
       expect(card.querySelector('.dshWbMetrics')).toBeNull()
-      expect(card.querySelector('.dshWbRoundButton')).toBeNull()
+      expect(card.querySelector('a.dshWbRoundButton')).toBeNull()
       const removeFavorite = card.querySelector('.dshWbFavorite')
       expect(removeFavorite.getAttribute('aria-pressed')).toBe('true')
       expect(ui.document.getElementById(removeFavorite.getAttribute('aria-describedby')).textContent).toBe('取消收藏')
@@ -254,14 +266,84 @@ describe('compact workbench card states', () => {
     const ui = await mountCard({ listed: true, origin: 'local' })
     try {
       const card = ui.document.querySelector('article.dshWbCard')
-      expect(card.querySelector('.dshWbMetrics')).not.toBeNull()
+      expect(card.querySelector('.dshWbColDownloads')).not.toBeNull()
       expect(card.querySelector('.dshWbTitleLink').tagName).toBe('A')
       expect(card.querySelector('.dshWbRoundButton')).not.toBeNull()
       expect(card.querySelector('.dshWbFavorite')).not.toBeNull()
-      await React.act(async () => card.querySelector('.dshWbMediaOpen').click())
+      await React.act(async () => card.querySelector('.dshWbRoundButton').click())
       const detail = ui.document.querySelector('[role="dialog"]')
       expect(detail.querySelector('.dshWbMetrics')).not.toBeNull()
       expect(detail.querySelector('.dshWbTitleLink').tagName).toBe('A')
+    } finally { await ui.close() }
+  })
+
+  it('states the plugin version, the update time and the download count in table columns', async () => {
+    const ui = await mountCard({ listed: true })
+    try {
+      const card = ui.document.querySelector('article.dshWbCard')
+      const head = ui.document.querySelector('.dshWbListHead')
+      expect([...head.children].map(node => node.textContent)).toEqual(['', '名称', '版本', '更新时间', '详情', '下载量', ''])
+      expect(card.querySelector('.dshWbColVersion .dshWbCardVersion').textContent).toBe('v1.0.0')
+      expect(card.querySelector('.dshWbColUpdated').textContent).toBe('2026-12-08')
+      expect(Number(card.querySelector('.dshWbColDownloads').textContent)).toBeGreaterThan(0)
+    } finally { await ui.close() }
+  })
+
+  it.each([['published', true], ['local', false]])('names an enterprise listing after the %s entry this device holds', async (label, listed) => {
+    const ui = await mountCard({ listed, enterprise: true, evidence: { metadata: { description: '本机简介', author: '呼总' } } })
+    try {
+      const titles = [...ui.document.querySelectorAll('article.dshWbCard .dshWbCardName h2')].map(node => node.textContent)
+      // The listing of a workbench this device holds keeps the name of that
+      // entry; a listing without one keeps the published name.
+      expect(titles).toEqual(['Helper', 'Other published name'])
+      const read = article => ({
+        title: article.querySelector('.dshWbCardName h2').textContent,
+        description: article.querySelector('.dshWbCardDescription').textContent,
+        author: article.querySelector('.dshWbAuthor').textContent
+      })
+      const market = read(ui.document.querySelector('article.dshWbCard'))
+      const mine = [...ui.document.querySelectorAll('[role="tab"]')].find(tab => tab.textContent.startsWith('已安装'))
+      await React.act(async () => mine.click())
+      expect(read(ui.document.querySelector('article.dshWbCard'))).toEqual(market)
+      if (!listed) expect(market).toEqual({ title: 'Helper', description: '本机简介', author: '呼总' })
+    } finally { await ui.close() }
+  })
+
+  it('shows the download count a catalog reports for a published workbench and for the same installed workbench', async () => {
+    const ui = await mountCard({ listed: false, enterprise: true })
+    try {
+      const downloads = article => article.querySelector('.dshWbColDownloads').textContent
+      const market = ui.document.querySelector('article.dshWbCard')
+      expect(downloads(market)).toBe('42')
+      // A listing without a download count says so instead of showing a number.
+      expect(downloads([...ui.document.querySelectorAll('article.dshWbCard')][1])).toBe('—')
+      const mine = [...ui.document.querySelectorAll('[role="tab"]')].find(tab => tab.textContent.startsWith('已安装'))
+      await React.act(async () => mine.click())
+      const installed = [...ui.document.querySelectorAll('article.dshWbCard')].find(article => article.querySelector('.dshWbCardName h2').textContent === 'Helper')
+      expect(downloads(installed)).toBe('42')
+      // The installed row takes the published update time of the same workbench.
+      expect(installed.querySelector('.dshWbColUpdated').textContent).toBe('2026-12-08')
+    } finally { await ui.close() }
+  })
+
+  it('keeps the header columns aligned with the rows through the measured action column', async () => {
+    const ui = await mountCard({ listed: true, actionWidth: 180 })
+    try {
+      const panel = ui.document.querySelector('[role="tabpanel"]')
+      // The header row shares the column layout of the rows, so the action
+      // column takes the width of the widest action cell in both.
+      expect(panel.style.getPropertyValue('--dsh-wb-actions-width')).toBe('180px')
+      expect(ui.document.querySelector('.dshWbListHead .dshWbColActions')).not.toBeNull()
+    } finally { await ui.close() }
+  })
+
+  it('lists a card without a simulated session or business area', async () => {
+    const ui = await mountCard({ listed: true })
+    try {
+      const card = ui.document.querySelector('article.dshWbCard')
+      expect(card.querySelector('.dshWbCardThumb')).toBeNull()
+      expect(card.textContent).not.toContain('会话')
+      expect(card.textContent).not.toContain('业务区域')
     } finally { await ui.close() }
   })
 
@@ -270,10 +352,10 @@ describe('compact workbench card states', () => {
     try {
       const card = ui.document.querySelector('article.dshWbCard')
       expect(card).not.toBeNull()
-      expect([...card.children].map(node => node.className)).toEqual(['dshWbMedia', 'dshWbCardBody'])
-      const footer = card.querySelector('.dshWbActions')
-      expect(footer).toBe(card.querySelector('.dshWbCardBody').lastElementChild)
-      expect([...footer.children].map(node => node.className)).toEqual(['dshWbCardVersionActions', 'dshWbCardControls'])
+      expect([...card.children].map(node => node.className)).toEqual(['dshWbCardLead', 'dshWbCardName', 'dshWbCardCell dshWbColVersion', 'dshWbCardCell dshWbColUpdated', 'dshWbCardCell dshWbColDetail', 'dshWbCardCell dshWbColDownloads', 'dshWbCardActions'])
+      const actions = card.querySelector('.dshWbCardActions')
+      expect(actions).toBe(card.lastElementChild)
+      expect(actions.querySelector('.dshWbCardControls')).toBeNull()
       expect(card.querySelector('.dshWbInstallFailed')).toBeNull()
       expect(card.textContent).not.toContain('替换为市场版')
       if (state === 'normal') expect(card.querySelector('.dshWbUpdate')).toBeNull()

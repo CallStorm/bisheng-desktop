@@ -1085,8 +1085,8 @@ describe('desktop workbench client navigation', () => {
     expect(styles).toHaveLength(1)
     expect(styles[0].dataset.plugin).toBe('dsh-desktop-workbenches')
     expect(styles[0].textContent).toContain('.dshWbWorkbenchHome')
-    expect(styles[0].textContent).toContain('min-height:0;flex:1 1 0')
-    expect(styles[0].textContent).toContain('-webkit-line-clamp:3')
+    expect(styles[0].textContent).toContain('.dshWbList{display:flex;flex-direction:column;gap:6px;min-width:0}')
+    expect(styles[0].textContent).toContain('.dshWbCardActions{display:flex;align-items:center;gap:8px;flex:none}')
     styleEffect()
     expect(styles).toHaveLength(1)
     styles[0].dataset.plugin = 'another-plugin'
@@ -1158,36 +1158,34 @@ describe('desktop workbench client navigation', () => {
     service.dispose()
   })
 
-  it('renders workbench creation as a separate action instead of a collection tab', () => {
+  it('offers no local creation or local install entry in the market', () => {
     const source = Market.toString()
+    // Workbenches are built and published in the cloud; the client only browses
+    // and installs what the catalog already offers.
+    expect(source).not.toContain('安装本地工作台')
+    expect(source).not.toContain('installLocalWorkbench')
+    expect(source).not.toContain('制作我的工作台')
+    expect(source).not.toContain('dsh-workbench-submit-panel')
+    expect(source).not.toContain('dshWbCreate')
+    expect(source).not.toContain('制作属于你的工作台')
+    expect(source).not.toContain('复制开发指令')
+    expect(source).not.toContain('复制投稿指令')
+    expect(source).not.toContain('把开发指令交给 Agent')
+    expect(source).not.toContain('装到本机，自测确认能用')
+    expect(source).not.toContain('想上架，再按验收规范提交')
+    expect(source).not.toContain("tab === 'submit'")
+    expect(source).not.toContain("tab !== 'submit'")
+    expect(source).not.toContain('setCopyStatus')
+    expect(source).not.toContain('setOpenPrompt')
+    expect(source).not.toContain('setSubmitCategory')
     expect(source).not.toContain("'aria-selected': tab === 'submit'")
     expect(source).not.toContain("'aria-controls': 'dsh-workbench-submit-panel'")
-    expect(source).toContain("id: 'dsh-workbench-submit-panel'")
-    expect(source).toContain('制作我的工作台')
-    expect(source).toContain('dshWbCreate')
+    // The collections stay reachable without the creation panel.
     expect(source).toContain("'aria-selected': visibleTab === 'favorites'")
     expect(source).toContain('我的收藏')
     expect(source).toContain('已安装')
-    expect(source).toContain('把开发指令交给 Agent')
-    expect(source).toContain('若你还没说明要做什么，它会先确认业务场景、目标用户和核心流程')
-    expect(source).toContain('装到本机，自测确认能用')
-    expect(source).toContain('需求确认并完成开发后，Agent 会把工作台装到这台 Desktop')
-    expect(source).toContain('想上架，再按验收规范提交')
-    // The website is the only visible document entry point in this flow.
-    expect(source).toContain('href: developmentPageUrl()')
-    expect(source).toContain('href: acceptancePageUrl()')
-    expect(source).not.toContain('离线查看')
-    expect(source).toContain('复制开发指令')
-    expect(source).toContain('复制投稿指令')
-    // Self-use must not read as a parallel alternative to submitting.
-    expect(source).not.toContain('选择交付方式')
-    expect(source).not.toContain('提交到工作台广场')
-    expect(source).not.toContain('submitMode')
-    expect(source).toContain("tab !== 'submit' && h('div', { className: 'dshWbToolbar'")
-    expect(source).toContain("tab !== 'submit' && h('section'")
-    expect(source).not.toContain('showSubmit')
-    expect(source).not.toContain("'aria-expanded'")
-    expect(source).not.toContain('setGuideOpen')
+    expect(source).toContain("h('div', { className: 'dshWbToolbar'")
+    expect(source).toContain("id: `dsh-workbench-${tab}-panel`")
   })
 
   it('provides one prompt for local development and one for submission', () => {
@@ -1289,10 +1287,12 @@ describe('desktop workbench client navigation', () => {
     expect(submissionWorkbenchAgentPrompt({ category: { id: 'other', name: '其他' }, suggestion: '   ' })).not.toContain('建议新增分类')
   })
 
-  it('offers the category picker only when the market list is available', () => {
-    expect(code).toContain("marketCategories.length > 0 && h('div', { className: 'dshWbSubmitCategory' }")
-    expect(code).toContain("h('option', { value: '' }, tr('让 Agent 按规范选择'))")
-    expect(code).toContain("submitCategory === 'other' && h('label'")
+  it('offers no submission category picker now that authoring happens in the cloud', () => {
+    expect(code).not.toContain("marketCategories.length > 0 && h('div', { className: 'dshWbSubmitCategory' }")
+    expect(code).not.toContain("h('option', { value: '' }, tr('让 Agent 按规范选择'))")
+    expect(code).not.toContain("submitCategory === 'other' && h('label'")
+    // The market list keeps its own category filter.
+    expect(code).toContain("'aria-label': tr('按分类筛选')")
   })
 
   it('copies the Agent prompt through the clipboard API', async () => {
@@ -1312,32 +1312,6 @@ describe('desktop workbench client navigation', () => {
     expect(code).toContain('html[data-platform=darwin] .dshWbMarketModalOpen .dshWbMarketHeader{-webkit-app-region:no-drag}')
     expect(code).toContain("className: 'dshWbMarketHeader', 'data-window-drag': true")
     expect(code).toContain('.dshWbMarketHeader :is(button,a,input,select,textarea){-webkit-app-region:no-drag}')
-  })
-
-  it.each([['复制开发指令', '本地开发'], ['复制投稿指令', '市场验收']])('shows the same success toast after %s', async (label, promptFragment) => {
-    const { service } = await fixture()
-    const writeText = vi.fn(async () => {})
-    const ui = interactiveMarket(service, 'submit', { writeText })
-    const tree = ui.render()
-    expect(tree.props.children[0].props['data-window-drag']).toBe(true)
-    await ui.button(tree, label).props.onClick()
-    expect(writeText).toHaveBeenCalledOnce()
-    expect(writeText.mock.calls[0][0]).toContain(promptFragment)
-    const toast = ui.find(ui.render(), node => node.type?.name === 'Toast')[0]
-    expect(toast.props).toMatchObject({ text: '已复制', tone: 'success' })
-    toast.props.onDone()
-    expect(ui.find(ui.render(), node => node.type?.name === 'Toast')).toHaveLength(0)
-    service.dispose()
-  })
-
-  it('shows failure feedback when copying a workbench instruction fails', async () => {
-    const { service } = await fixture()
-    const ui = interactiveMarket(service, 'submit', { writeText: vi.fn(async () => { throw new Error('denied') }) })
-    await ui.button(ui.render(), '复制开发指令').props.onClick()
-    const toast = ui.find(ui.render(), node => node.type?.name === 'Toast')[0]
-    expect(toast.props.text).toContain('复制失败')
-    expect(toast.props.tone).toBeUndefined()
-    service.dispose()
   })
 
   it('falls back to a temporary text area when the clipboard API is unavailable', async () => {
@@ -2410,7 +2384,7 @@ describe('workbench business layout contract', () => {
 describe('workbench market screenshot and metadata display', () => {
   const fullSource = code
   it('explains the workbench concept and the sidebar shortcut model', () => {
-    expect(fullSource).toContain("tab === 'submit' ? tr('制作属于你的工作台') : tr('工作台')")
+    expect(fullSource).toContain("h('h1', null, tr('工作台'))")
     expect(fullSource).toContain('工作台把专属界面、会话和资料组织在一起。可通过顶部快捷栏在会话与不同工作台之间切换。')
   })
 
@@ -2433,11 +2407,13 @@ describe('workbench market screenshot and metadata display', () => {
     expect(fullSource).toContain('.dshWbCard :is(.dshWbFavorite,.dshWbRoundButton)::after{corner-shape:round}')
   })
 
-  it('uses a three-column desktop grid with explicit responsive reductions', () => {
-    expect(fullSource).toContain('.dshWbGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}')
-    expect(fullSource).toContain('.dshWbCard{position:relative;height:360px;box-sizing:border-box;container:workbench-card / inline-size;min-width:0;border:0;')
-    expect(fullSource).toContain('@container workbench-market (max-width:760px){.dshWbGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}')
-    expect(fullSource).toContain('@container workbench-market (max-width:520px){.dshWbGrid{grid-template-columns:1fr}}')
+  it('lists workbenches as a table with explicit responsive column reductions', () => {
+    expect(fullSource).toContain('.dshWbList{display:flex;flex-direction:column;gap:6px;min-width:0}')
+    expect(fullSource).toContain('.dshWbListHead,.dshWbCard{--dsh-wb-actions-track:minmax(var(--dsh-wb-actions-width,0px),max-content);display:grid;grid-template-columns:44px minmax(0,1fr) 78px 104px 44px 76px var(--dsh-wb-actions-track);align-items:center;gap:12px;min-width:0}')
+    expect(fullSource).toContain('@container workbench-market (max-width:1180px){.dshWbListHead,.dshWbCard{grid-template-columns:44px minmax(0,1fr) 78px 92px 44px 68px var(--dsh-wb-actions-track)}}')
+    expect(fullSource).toContain('@container workbench-market (max-width:960px){.dshWbColUpdated{display:none}')
+    expect(fullSource).toContain('@container workbench-market (max-width:760px){.dshWbColDownloads{display:none}')
+    expect(fullSource).toContain('@container workbench-market (max-width:520px){.dshWbColLead{display:none}')
     expect(fullSource).toContain('.dshWbMeta{display:flex;flex-wrap:wrap;')
     expect(fullSource).not.toContain('未安装')
   })
@@ -2607,7 +2583,7 @@ describe('workbench market screenshot and metadata display', () => {
   it('shows the author as a GitHub avatar and name without an author label', () => {
     expect(fullSource).toContain('login ? `https://github.com/${login}.png?size=40`')
     expect(fullSource).toContain('src: avatar')
-    expect(fullSource).toContain("showVersion && entry.version && h('small', { className: 'dshWbCardVersion' }, `· v${entry.version}`)")
+    expect(fullSource).toContain("showVersion && entry.version && h('span', { className: 'dshWbCardVersion' }, `v${entry.version}`)")
     expect(fullSource).toContain("h(AuthorItem, { entry, showVersion: false })")
     expect(fullSource).not.toContain('`作者 · v${entry.version}`')
   })
@@ -2621,13 +2597,12 @@ describe('workbench market screenshot and metadata display', () => {
     expect(fullSource).not.toContain("'GitHub：'")
   })
 
-  it('gives market and favorites the same installation-only card footer', () => {
-    expect(fullSource).toContain("tab === 'mine'\n                    ? h('button'")
+  it('gives market and favorites the same installation-only card actions', () => {
+    expect(fullSource).toMatch(/tab === 'mine'\s*\n\s*\? h\('button'/)
     expect(fullSource).toContain("tr('已安装')")
     expect(fullSource).toContain("installing === catalogId ? tr('正在安装…') : tr('安装')")
-    expect(fullSource).toContain('.dshWbCard .dshWbActions{margin-top:auto;flex-shrink:0;min-height:36px;gap:8px;padding-top:8px;align-items:center;justify-content:flex-end;flex-wrap:nowrap}')
-    expect(fullSource).toContain('min-height:0;flex:1 1 0')
-    expect(fullSource).toContain('gap:8px;padding:16px')
+    expect(fullSource).toContain('.dshWbCardActions{display:flex;align-items:center;gap:8px;flex:none}')
+    expect(fullSource).toContain('.dshWbCardName{display:flex;flex-direction:column;gap:2px;min-width:0}')
   })
 
   it('bookmarks favorites and marks added workbenches as installed outside the installed collection', () => {
@@ -2651,16 +2626,20 @@ describe('workbench market screenshot and metadata display', () => {
     expect(fullSource).toContain("'aria-label': both(`属于${entry.title}`")
   })
 
-  it('shows version beside author on cards and retains it in details', () => {
+  it('shows the plugin version and the update time on rows and retains them in details', () => {
     expect(fullSource).toContain("h(AuthorItem, { entry, showVersion: false })")
+    expect(fullSource).toContain("h('div', { className: 'dshWbCardCell dshWbColUpdated' }")
+    expect(fullSource).toContain("h('div', { className: 'dshWbCardCell dshWbColDownloads' }")
+    expect(fullSource).toContain("h('span', { className: 'dshWbCardVersion', title: tr('插件版本') }")
     expect(fullSource).toContain("h(EntryMeta, { entry })")
-    expect(fullSource).toContain('-webkit-line-clamp:3')
+    expect(fullSource).toContain('.dshWbCard .dshWbCardDescription{flex:1 1 auto;min-width:0;')
   })
 
-  it('ScreenshotGallery is used in the detail view instead of Preview', () => {
+  it('ScreenshotGallery is used in the detail view and the row only keeps a thumbnail', () => {
     expect(Market.toString()).toContain('DetailModal')
     expect(fullSource).toContain('ScreenshotGallery')
-    expect(fullSource).not.toMatch(/h\(Preview,.*detail: true/)
+    expect(fullSource).toContain('function CardVisual(')
+    expect(fullSource).not.toContain('function Preview(')
   })
 
   it('renders the detail modal inside the Market return tree, not after it', () => {
@@ -2668,7 +2647,7 @@ describe('workbench market screenshot and metadata display', () => {
     // return statement parses fine but never renders, which silently breaks
     // "查看详情".
     const source = Market.toString()
-    const start = source.indexOf("return h('section'", source.indexOf('const copyPrompt'))
+    const start = source.lastIndexOf("return h('section'")
     expect(start).toBeGreaterThan(-1)
     let index = source.indexOf('(', start)
     let depth = 0
@@ -2733,8 +2712,8 @@ describe('workbench market screenshot and metadata display', () => {
     expect(await service.readSubmissionStatus('https://github.com/dataelement/awesome-dsh-workbench/pull/12')).toEqual({ number: 12, status: 'merged' })
     expect(status).toHaveBeenCalledWith('/api/desktop-workbenches/submission-status?url=https%3A%2F%2Fgithub.com%2Fdataelement%2Fawesome-dsh-workbench%2Fpull%2F12')
     expect(JSON.stringify(service.getSnapshot())).toBe(before)
-    expect(Market.toString()).toContain('h(SubmissionStatus, { service })')
-    expect(code).toContain('需修改：审核者要求修改')
+    // The client no longer renders a submission panel; the host API stays.
+    expect(Market.toString()).not.toContain('h(SubmissionStatus, { service })')
   })
 
 
@@ -2907,8 +2886,11 @@ describe('workbench market screenshot and metadata display', () => {
     service.publish()
     const ui = interactiveMarket(service)
     const find = predicate => ui.find(ui.render(), predicate)[0]
-    for (const [className, label] of [['dshWbRoundButton', '查看 GitHub'], ['dshWbFavorite', '收藏'], ['dshWbMediaOpen', '查看详情']]) {
-      const control = find(node => node.props?.className === className)
+    for (const [control, label] of [
+      [find(node => node.props?.className === 'dshWbRoundButton' && node.type === 'button'), '查看详情'],
+      [find(node => node.props?.className === 'dshWbRoundButton' && node.type === 'a'), '查看 GitHub'],
+      [find(node => node.props?.className === 'dshWbFavorite'), '收藏']
+    ]) {
       expect(control.props.title).toBeUndefined()
       const hint = find(node => node.props?.id === control.props['aria-describedby'])
       expect(hint.props.role).toBe('tooltip')
@@ -2919,7 +2901,7 @@ describe('workbench market screenshot and metadata display', () => {
     const favorite = find(node => node.props?.className === 'dshWbFavorite')
     expect(favorite.props['aria-pressed']).toBe(true)
     expect(find(node => node.props?.id === favorite.props['aria-describedby']).props.children).toEqual(['已收藏'])
-    expect(fullSource).toContain('overflow:hidden;height:66px;min-height:66px;max-height:66px}')
+    expect(fullSource).toContain('.dshWbCard .dshWbCardDescription{flex:1 1 auto;min-width:0;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}')
     expect(fullSource).toContain('.dshWbTabs [role=tab]{border:0;border-radius:999px;corner-shape:round;')
   })
 
@@ -2929,19 +2911,18 @@ describe('workbench market screenshot and metadata display', () => {
     service.publish()
     const ui = interactiveMarket(service)
     const card = ui.find(ui.render(), node => node.type === 'article')[0]
-    const media = ui.find(card, node => node.props?.className === 'dshWbMedia')[0]
-    const preview = ui.find(media, node => node.props?.className === 'dshWbMediaOpen')[0]
+    const detail = ui.find(card, node => node.props?.className === 'dshWbRoundButton' && node.type === 'button')[0]
     const favorite = ui.find(card, node => node.props?.className === 'dshWbFavorite')[0]
-    expect(preview.type).toBe('button')
-    expect(preview.props.type).toBe('button')
-    expect(preview.props['aria-label']).toContain('Helper')
-    expect(ui.find(preview, node => node === favorite)).toHaveLength(0)
+    expect(detail.type).toBe('button')
+    expect(detail.props.type).toBe('button')
+    expect(detail.props['aria-label']).toContain('Helper')
+    expect(ui.find(detail, node => node === favorite)).toHaveLength(0)
     expect(cardButtons(card)).not.toContain('查看详情')
     const toggle = vi.spyOn(service, 'toggleFavorite').mockResolvedValue(undefined)
     favorite.props.onClick()
     expect(toggle).toHaveBeenCalledWith('o/helper')
     expect(ui.find(ui.render(), node => node.type?.name === 'DetailModal')[0]?.props.entry).toBeFalsy()
-    preview.props.onClick()
+    detail.props.onClick()
     expect(ui.find(ui.render(), node => node.type?.name === 'DetailModal')[0].props.entry.catalogId).toBe('o/helper')
   })
 
@@ -2998,7 +2979,8 @@ describe('workbench market screenshot and metadata display', () => {
     const link = title.type(title.props)
     expect(link.type).toBe('a')
     expect(link.props.href).toBe('https://github.com/o/helper')
-    expect(ui.find(card, node => node.props?.className === 'dshWbRoundButton')).toHaveLength(1)
+    expect(ui.find(card, node => node.props?.className === 'dshWbRoundButton')).toHaveLength(2)
+    expect(ui.find(card, node => node.props?.className === 'dshWbRoundButton' && node.type === 'a')).toHaveLength(1)
     expect(ui.find(link, node => node.props?.className === 'dshWbTitleText')[0].props.children).toEqual(['Helper'])
     expect(ui.find(card, node => node.props?.className === 'dshWbRepository')).toHaveLength(0)
     const mineTab = ui.find(tree, node => node.props?.id === 'dsh-workbench-mine-tab')[0]
@@ -3141,35 +3123,32 @@ describe('workbench market screenshot and metadata display', () => {
     expect(service.marketInstallFor('o/helper')).toBe('o/helper')
   })
 
-  it('places listed or installed versions beside the author', async () => {
+  it('places listed or installed versions in the row title', async () => {
     const { service, ctx } = await fixture({ ...emptyState(), added: ['o/helper'] })
     service.remoteCatalog = [listed({ version: '2.0.0' })]
     service.publish()
     const versionIn = (tab) => {
       const ui = interactiveMarket(service, tab)
       const card = ui.find(ui.render(), node => node.type === 'article')[0]
-      const footer = ui.find(card, node => node.props?.className === 'dshWbActions')[0]
-      expect(footer.props.children[0].props.className).toBe('dshWbCardVersionActions')
-      expect(footer.props.children[1].props.className).toBe('dshWbCardControls')
-      return ui.find(card, node => node.props?.className === 'dshWbCardVersion')[0]?.props.children[0]
+      return ui.find(card, node => node.props?.className === 'dshWbCardVersion').map(node => node.props.children[0])
     }
-    expect(versionIn('market')).toBe('v2.0.0')
+    expect(versionIn('market')).toEqual(['v2.0.0'])
     service.state.favorites = ['o/helper']
     service.publish()
-    expect(versionIn('favorites')).toBe('v2.0.0')
+    expect(versionIn('favorites')).toEqual(['v2.0.0'])
 
     service.installs = { 'o/helper': { catalogId: 'o/helper', pluginName: 'helper', version: '1.0.0' } }
     setFiberPackage(ctx, 'helper')
     service.register({ title: 'Helper', version: '0.9.0' }, () => null)
     ctx.remote = { pluginManager: { listBundles: vi.fn(async () => ({ ok: true, value: [{ name: 'helper', installed: true, enabled: true, version: '1.1.0' }] })) } }
     await service.refreshNative()
-    expect(versionIn('market')).toBe('本机 v1.1.0 · 市场 v2.0.0')
-    expect(versionIn('favorites')).toBe('本机 v1.1.0 · 市场 v2.0.0')
-    expect(versionIn('mine')).toBe('本机 v1.1.0 · 市场 v2.0.0')
+    expect(versionIn('market')).toEqual(['v2.0.0', '本机 v1.1.0'])
+    expect(versionIn('favorites')).toEqual(['v2.0.0', '本机 v1.1.0'])
+    expect(versionIn('mine')).toEqual(['v1.1.0', '市场 v2.0.0'])
 
     ctx.remote.pluginManager.listBundles.mockResolvedValue({ ok: true, value: [{ name: 'helper', installed: true, enabled: false }] })
     await service.refreshNative()
-    expect(versionIn('mine')).toBe('本机 v0.9.0 · 市场 v2.0.0')
+    expect(versionIn('mine')).toEqual(['v0.9.0', '市场 v2.0.0'])
   })
 
   it('checks updates for a native-installed workbench without a market install record', async () => {
@@ -3188,12 +3167,10 @@ describe('workbench market screenshot and metadata display', () => {
     const update = ui.find(card, node => node.props?.className === 'dshWbUpdate')[0]
     expect(update.props.title).toBe('更新Helper至 v0.3.4')
     expect(update.props.children.at(-1).props.children[0]).toBe('更新')
-    const footer = ui.find(card, node => node.props?.className === 'dshWbActions')[0]
-    const versionActions = ui.find(footer, node => node.props?.className === 'dshWbCardVersionActions')[0]
-    expect(versionActions.props.children[1]).toBe(update)
+    const actions = ui.find(card, node => node.props?.className === 'dshWbCardActions')[0]
+    expect(actions.props.children).toContain(update)
     expect(ui.find(card, node => node.props?.className === 'dshWbUninstall')).toHaveLength(1)
-    expect(ui.find(card, node => node.props?.className === 'dshWbMediaActions')).toHaveLength(0)
-    expect(ui.find(card, node => node.props?.className === 'dshWbCardVersion')[0].props.children).toEqual(['本机 v0.3.3 · 市场 v0.3.4'])
+    expect(ui.find(card, node => node.props?.className === 'dshWbCardVersion').map(node => node.props.children[0])).toEqual(['v0.3.3', '市场 v0.3.4'])
     expect(ui.find(card, node => node.props?.role === 'switch')).toHaveLength(1)
     expect(cardButtons(card)).toEqual([])
     const check = ui.find(ui.render(), node => node.props?.['aria-label'] === '检查更新')[0]
@@ -3215,7 +3192,7 @@ describe('workbench market screenshot and metadata display', () => {
     const pending = ui.find(card, node => node.props?.className === 'dshWbUpdate')[0]
     expect(pending.props.disabled).toBe(true)
     expect(pending.props.title).toContain('重启 Harness 后生效')
-    expect(ui.find(card, node => node.props?.className === 'dshWbCardVersion')[0].props.children).toEqual(['本机 v0.3.3 · 市场 v0.3.4'])
+    expect(ui.find(card, node => node.props?.className === 'dshWbCardVersion').map(node => node.props.children[0])).toEqual(['v0.3.3', '市场 v0.3.4'])
   })
 
   it('places the same short update action beside the installed version in Market, Favorites, and Installed', async () => {
@@ -3230,15 +3207,14 @@ describe('workbench market screenshot and metadata display', () => {
     for (const tab of ['market', 'favorites', 'mine']) {
       const ui = interactiveMarket(service, tab)
       const card = ui.find(ui.render(), node => node.type === 'article')[0]
-      const footer = ui.find(card, node => node.props?.className === 'dshWbActions')[0]
-      const versionActions = ui.find(footer, node => node.props?.className === 'dshWbCardVersionActions')[0]
-      expect(ui.find(card, node => node.props?.className === 'dshWbCardVersion')[0].props.children).toEqual(['本机 v1.0.0 · 市场 v2.0.0'])
-      const update = versionActions.props.children[1]
+      const actions = ui.find(card, node => node.props?.className === 'dshWbCardActions')[0]
+      const versions = ui.find(card, node => node.props?.className === 'dshWbCardVersion').map(node => node.props.children[0])
+      expect(versions).toEqual(tab === 'mine' ? ['v1.0.0', '市场 v2.0.0'] : ['v2.0.0', '本机 v1.0.0'])
+      const update = ui.find(actions, node => node.props?.className === 'dshWbUpdate')[0]
       expect(update.props.className).toBe('dshWbUpdate')
       expect(update.props.children.at(-1).props.children[0]).toBe('更新')
       expect(update.props['aria-label']).toBe('更新Helper至 v2.0.0')
-      expect(ui.find(card, node => node.props?.className === 'dshWbMediaActions').flatMap(node => ui.find(node, child => child.props?.className === 'dshWbUpdate'))).toHaveLength(0)
-      expect(ui.find(footer, node => node.props?.className === 'dshWbCardControls')).toHaveLength(1)
+      expect(ui.find(card, node => node.props?.className === 'dshWbCardActions')).toHaveLength(1)
     }
 
     service.remoteCatalog = [listed({ version: '1.0.0' })]
@@ -3247,7 +3223,7 @@ describe('workbench market screenshot and metadata display', () => {
       const ui = interactiveMarket(service, tab)
       const card = ui.find(ui.render(), node => node.type === 'article')[0]
       expect(ui.find(card, node => node.props?.className === 'dshWbUpdate')).toHaveLength(0)
-      expect(ui.find(card, node => node.props?.className === 'dshWbCardVersionActions')).toHaveLength(1)
+      expect(ui.find(card, node => node.props?.className === 'dshWbCardVersion')).toHaveLength(1)
     }
   })
 
@@ -3298,13 +3274,11 @@ describe('workbench market screenshot and metadata display', () => {
     for (const tab of ['market', 'favorites', 'mine']) {
       const ui = interactiveMarket(service, tab)
       const card = ui.find(ui.render(), node => node.type === 'article')[0]
-      const footer = ui.find(card, node => node.props?.className === 'dshWbActions')[0]
-      const versionActions = ui.find(footer, node => node.props?.className === 'dshWbCardVersionActions')[0]
-      const controls = ui.find(footer, node => node.props?.className === 'dshWbCardControls')[0]
-      expect(footer.props.children).toEqual([versionActions, controls])
-      expect(ui.find(card, node => node.props?.className === 'dshWbCardVersion')[0].props.children).toEqual(['本机 v1.0.0 · 市场 v1.1.0'])
-      expect(versionActions.props.children[1].props.children.at(-1).props.children[0]).toBe('更新')
-      const diagnostic = versionActions.props.children[2]
+      const actions = ui.find(card, node => node.props?.className === 'dshWbCardActions')[0]
+      const versions = ui.find(card, node => node.props?.className === 'dshWbCardVersion').map(node => node.props.children[0])
+      expect(versions).toEqual(tab === 'mine' ? ['v1.0.0', '市场 v1.1.0'] : ['v1.1.0', '本机 v1.0.0'])
+      expect(ui.find(actions, node => node.props?.className === 'dshWbUpdate')[0].props.children.at(-1).props.children[0]).toBe('更新')
+      const diagnostic = ui.find(actions, node => node.props?.className === 'dshWbFailureHint')[0]
       expect(diagnostic.props.className).toBe('dshWbFailureHint')
       expect(ui.find(diagnostic, node => node.props?.className === 'dshWbInstallFailed')).toHaveLength(0)
       const icon = ui.find(diagnostic, node => node.props?.className === 'dshWbFailureIcon')[0]
@@ -3312,10 +3286,10 @@ describe('workbench market screenshot and metadata display', () => {
       expect(icon.props['aria-describedby']).toBe(ui.find(diagnostic, node => node.props?.role === 'tooltip')[0].props.id)
       expect(icon.props.tabIndex).toBe(0)
       expect(ui.find(diagnostic, node => node.props?.role === 'tooltip')[0].props.children).toEqual(['更新失败：Update rejected'])
-      expect(ui.find(controls, node => node.props?.className === 'dshWbInstallFailed')).toHaveLength(0)
+      expect(ui.find(actions, node => node.props?.className === 'dshWbInstallFailed')).toHaveLength(0)
       expect(ui.find(card, node => node.props?.className === 'dshWbRetry')).toHaveLength(0)
       if (tab === 'mine') expect(ui.find(card, node => node.props?.role === 'switch')).toHaveLength(1)
-      else expect(ui.find(controls, node => node.props?.className === 'dshWbInstalled')[0].props.children).toEqual(['已安装'])
+      else expect(ui.find(actions, node => node.props?.className === 'dshWbInstalled')[0].props.children).toEqual(['已安装'])
     }
     expect(service.getSnapshot().restartNeeded).toBe(false)
   })
@@ -3353,7 +3327,7 @@ describe('workbench market screenshot and metadata display', () => {
     const unregister = service.register({ title: 'Local', repository: 'https://github.com/owner/local', version: '0.3.0' }, () => null)
     const ui = interactiveMarket(service, 'mine')
     const card = ui.find(ui.render(), node => node.type === 'article')[0]
-    expect(ui.find(card, node => node.props?.className === 'dshWbCardVersion')[0].props.children).toEqual(['v0.3.0'])
+    expect(ui.find(card, node => node.props?.className === 'dshWbCardVersion').map(node => node.props.children[0])).toEqual(['v0.3.0'])
 
     unregister()
     service.knownProviders = { 'owner/local': { id: 'owner/local', sourcePackage: 'local-package', title: 'Local' } }
@@ -3384,25 +3358,23 @@ describe('workbench market screenshot and metadata display', () => {
       const ui = interactiveMarket(service, tab)
       const card = ui.find(ui.render(), node => node.type === 'article')[0]
       expect(ui.find(card, node => node.props?.className === 'dshWbMuted')).toHaveLength(0)
-      const footer = ui.find(card, node => node.props?.className === 'dshWbActions')[0]
-      const versionActions = ui.find(footer, node => node.props?.className === 'dshWbCardVersionActions')[0]
-      const controls = ui.find(footer, node => node.props?.className === 'dshWbCardControls')[0]
-      expect(footer.props.children).toEqual([versionActions, controls])
+      const actions = ui.find(card, node => node.props?.className === 'dshWbCardActions')[0]
       expect(ui.find(card, node => node.props?.className === 'dshWbInstalled dshWbInstallFailed')).toHaveLength(0)
+      const failureHint = ui.find(actions, node => node.props?.className === 'dshWbFailureHint')[0]
       const diagnostic = ui.find(card, node => node.props?.className === 'dshWbFailureIcon')[0]
       expect(diagnostic.props['aria-label']).toBe('加载失败详情：Error: incompatible client API')
       expect(diagnostic.props.tabIndex).toBe(0)
-      expect(ui.find(versionActions.props.children[2], node => node === diagnostic)).toHaveLength(1)
+      expect(ui.find(failureHint, node => node === diagnostic)).toHaveLength(1)
       expect(ui.find(card, node => node.props?.className === 'dshWbFailureIcon')[0].props['aria-label']).toContain('加载失败')
       expect(ui.find(card, node => node.props?.className === 'dshWbRetry')).toHaveLength(0)
       const button = ui.find(card, node => node.props?.className === 'dshWbUpdate')[0]
       expect(button.props['aria-label']).toBe('更新Helper至 v1.1.0')
       expect(button.props.children.at(-1).props.children[0]).toBe('更新')
-      expect(versionActions.props.children[1]).toBe(button)
+      expect(actions.props.children).toContain(button)
       if (tab === 'mine') {
         expect(ui.find(card, node => node.props?.role === 'switch')).toHaveLength(1)
       } else {
-        expect(ui.find(controls, node => node.props?.className === 'dshWbInstalled')[0].props.children).toEqual(['已安装'])
+        expect(ui.find(actions, node => node.props?.className === 'dshWbInstalled')[0].props.children).toEqual(['已安装'])
       }
       button.props.onClick()
     }
@@ -3468,7 +3440,7 @@ describe('workbench market screenshot and metadata display', () => {
     expect(reloaded.getSnapshot().switcherHint).toBe(false)
   })
 
-  it('keeps descriptions uncluttered and separates installed controls from preview', async () => {
+  it('keeps descriptions uncluttered and separates the row summary from its actions', async () => {
     const { service, ctx } = await fixture({ ...emptyState(), added: ['o/helper'] })
     service.remoteCatalog = [listed({ description: { zh: 'Full description with content beyond the three visible lines.' } })]
     setFiberPackage(ctx, 'helper')
@@ -3476,15 +3448,14 @@ describe('workbench market screenshot and metadata display', () => {
     service.publish()
     const ui = interactiveMarket(service, 'mine')
     const card = ui.find(ui.render(), node => node.type === 'article')[0]
-    const hint = ui.find(card, node => node.props?.className === 'dshWbDescriptionHint')[0]
-    expect(hint.props.tabIndex).toBeUndefined()
-    expect(ui.find(hint, node => node.props?.role === 'tooltip')).toHaveLength(0)
-    expect(ui.find(hint, node => node.type === 'p')[0].props.children).toEqual(['Full description with content beyond the three visible lines.'])
-    const title = ui.find(card, node => node.props?.className === 'dshWbCardTitle')[0]
-    expect(ui.find(title, node => node.props?.role === 'switch')).toHaveLength(1)
-    const media = ui.find(card, node => node.props?.className === 'dshWbMedia')[0]
-    expect(ui.find(media, node => node.props?.className === 'dshWbFavorite')).toHaveLength(0)
-    expect(ui.find(media, node => node.props?.className === 'dshWbUninstall')).toHaveLength(0)
+    const summary = ui.find(card, node => node.props?.className === 'dshWbCardSummary')[0]
+    expect(summary.props.tabIndex).toBeUndefined()
+    expect(ui.find(summary, node => node.props?.role === 'tooltip')).toHaveLength(0)
+    expect(ui.find(summary, node => node.type === 'p')[0].props.children).toEqual(['Full description with content beyond the three visible lines.'])
+    const actions = ui.find(card, node => node.props?.className === 'dshWbCardActions')[0]
+    expect(ui.find(actions, node => node.props?.role === 'switch')).toHaveLength(1)
+    expect(ui.find(summary, node => node.props?.className === 'dshWbFavorite')).toHaveLength(0)
+    expect(ui.find(summary, node => node.props?.className === 'dshWbUninstall')).toHaveLength(0)
   })
 
   it('shows an install API error on the card and recovers after a successful retry', async () => {
@@ -3497,7 +3468,7 @@ describe('workbench market screenshot and metadata display', () => {
     expect(cardButtons(marketCard(service))).not.toContain('打开工作台')
     const ui = interactiveMarket(service, 'market')
     const card = ui.find(ui.render(), node => node.type === 'article')[0]
-    const controls = ui.find(card, node => node.props?.className === 'dshWbCardControls')[0]
+    const controls = ui.find(card, node => node.props?.className === 'dshWbCardActions')[0]
     expect(ui.find(controls, node => node.props?.className === 'dshWbFailureIcon')[0].props['aria-label']).toContain('安装失败')
     expect(ui.find(controls, node => node.props?.className === 'dshWbFailureTooltip')[0].props.children).toEqual(['安装失败：Package checksum mismatch'])
     expect(ui.find(controls, node => node.props?.className === 'dshWbRetry' && node.props?.['aria-label'] !== '清除失败提示')).toHaveLength(1)
@@ -3529,9 +3500,9 @@ describe('workbench market screenshot and metadata display', () => {
       titleEn: 'Contract review', descriptionEn: 'Market English', avatar: 'https://market/avatar.png', screenshots: ['https://market/screenshot.png'], repository: 'https://github.com/o/helper', metrics: { githubStars: { value: 12 }, downloads: { value: 301 } } })
     const ui = interactiveMarket(service, 'mine')
     const card = ui.find(ui.render(), node => node.type === 'article')[0]
-    expect(ui.find(card, node => node.props?.className === 'dshWbCardVersion')[0].props.children).toEqual(['本机 v1.2.0 · 市场 v2.0.0'])
+    expect(ui.find(card, node => node.props?.className === 'dshWbCardVersion').map(node => node.props.children[0])).toEqual(['v1.2.0', '市场 v2.0.0'])
     expect(ui.find(card, node => node.props?.className === 'dshWbMuted dshWbCardDescription')[0].props.children).toEqual(['市场中文介绍'])
-    expect(ui.find(card, node => node.type?.name === 'Preview')[0].props.entry.screenshots).toEqual(['https://market/screenshot.png'])
+    expect(ui.find(card, node => node.type?.name === 'CardVisual')[0].props.entry.screenshots).toEqual(['https://market/screenshot.png'])
     expect(ui.find(card, node => node.props?.role === 'switch')[0].props['aria-checked']).toBe(true)
     expect(ui.find(card, node => node.props?.className === 'dshWbCategory').map(node => node.props.children)).toEqual((origin === 'local' ? [['本地']] : []))
     expect(JSON.stringify(card)).not.toContain('查看市场版本')
@@ -3716,7 +3687,7 @@ describe('workbench market screenshot and metadata display', () => {
     } })
     const ui = interactiveMarket(service, 'market')
     const card = ui.find(ui.render(), node => node.type === 'article')[0]
-    expect(ui.find(card, node => node.props?.className === 'dshWbCardVersion')[0].props.children).toEqual(['v1.0.0'])
+    expect(ui.find(card, node => node.props?.className === 'dshWbCardVersion').map(node => node.props.children[0])).toEqual(['v1.0.0'])
     expect(ui.find(card, node => node.props?.className === 'dshWbUpdate')).toHaveLength(0)
     expect(bodies).toHaveLength(0)
   })
@@ -3752,7 +3723,7 @@ describe('workbench market screenshot and metadata display', () => {
     expect(ui.find(card, node => node.props?.className === 'dshWbFailureTooltip')[0].props.children).toEqual(['更新失败：Update rejected'])
     expect(ui.find(card, node => node.props?.className === 'dshWbFailureIcon')[0].props['aria-label']).toContain('更新失败')
     expect(ui.find(card, node => node.props?.className === 'dshWbInstalled')[0].props.children).toEqual(['已安装'])
-    expect(ui.find(ui.find(card, node => node.props?.className === 'dshWbCardControls')[0], node => node.props?.className === 'dshWbInstallFailed')).toHaveLength(0)
+    expect(ui.find(ui.find(card, node => node.props?.className === 'dshWbCardActions')[0], node => node.props?.className === 'dshWbInstallFailed')).toHaveLength(0)
     expect(cardButtons(marketCard(service))).not.toContain('打开工作台')
   })
 
@@ -3860,7 +3831,6 @@ describe('workbench market screenshot and metadata display', () => {
     const ui = interactiveMarket(service, 'mine')
     const tree = ui.render()
     const card = ui.find(tree, node => node.type === 'article')[0]
-    const media = ui.find(card, node => node.props?.className === 'dshWbMedia')[0]
     const uninstall = ui.find(card, node => node.props?.className === 'dshWbUninstall')[0]
     expect(uninstall.props['aria-label']).toBe('卸载Helper')
     expect(uninstall.props.disabled).toBe(false)
@@ -3903,13 +3873,13 @@ describe('workbench market screenshot and metadata display', () => {
     expect(code).toContain('工作台安装变更需要重启 Harness 后生效')
   })
 
-  it('points the submit panel at a market PR instead of a local draft', () => {
+  it('offers no submission panel in the client', () => {
     const source = Market.toString()
     expect(source).not.toContain('SubmitSuccess')
     expect(source).not.toContain('localDrafts')
     expect(fullSource).not.toContain('投稿已保存到本机')
-    expect(source).toContain('提交 PR 就是进入审核')
-    expect(source).toContain('工作台市场仓库')
+    expect(source).not.toContain('提交 PR 就是进入审核')
+    expect(source).not.toContain('工作台市场仓库')
   })
   it('uses a focused confirmation dialog for removal instead of inline card copy', () => {
     const source = Market.toString()
@@ -3964,20 +3934,17 @@ describe('workbench host localization', () => {
     expect(find(node => node.type === 'input' && node.props.type === 'search').props.value).toBe('English Workbench')
   })
 
-  it('localizes the creation workflow and installed-state actions', async () => {
+  it('localizes the market header and installed-state actions', async () => {
     const { service, ctx } = await fixture({ ...emptyState(), added: ['o/a'] })
     ctx.locale = { getSnapshot: () => ({ active: 'en', revision: 1 }), subscribe: () => () => {} }
     service.remoteCatalog = [bilingualEntry()]
     service.publish()
     const ui = interactiveMarket(service)
     let tree = ui.render()
-    expect(ui.button(tree, 'Build my workbench')).toBeDefined()
-    ui.button(tree, 'Build my workbench').props.onClick()
-    tree = ui.render()
-    expect(ui.find(tree, node => node.type === 'h1')[0].props.children).toEqual(['Build your own workbench'])
-    expect(ui.button(tree, 'Copy development instructions')).toBeDefined()
-    expect(ui.button(tree, 'Copy submission instructions')).toBeDefined()
-    ui.button(tree, 'Back to Workbench Market').props.onClick()
+    expect(ui.find(tree, node => node.type === 'h1')[0].props.children).toEqual(['Workbenches'])
+    expect(ui.button(tree, 'Build my workbench')).toBeUndefined()
+    expect(ui.button(tree, 'Copy development instructions')).toBeUndefined()
+    expect(ui.button(tree, 'Copy submission instructions')).toBeUndefined()
     ui.find(ui.render(), node => node.props?.id === 'dsh-workbench-mine-tab')[0].props.onClick()
     tree = ui.render()
     expect(ui.find(tree, node => node.props?.className === 'dshWbInstalled')).toHaveLength(0)

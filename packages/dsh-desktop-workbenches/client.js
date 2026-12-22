@@ -3,7 +3,7 @@ window.__ModuleLoader__.load({
   factory: (require) => {
     const React = require('react')
     const { Service } = require('@deepseek-ai/cordis')
-    const { Switch, Toast } = require('@deepseek-ai/dsh-client-ui-primitives')
+    const { Switch } = require('@deepseek-ai/dsh-client-ui-primitives')
     const h = React.createElement
     const SETTINGS_NS = 'dsh-desktop-workbenches.settings'
     const settingsCopy = {
@@ -41,9 +41,7 @@ window.__ModuleLoader__.load({
     let hostLocale
     const enCopy = {
       '工作台': 'Workbenches', '会话': 'Sessions', '工作台导航': 'Workbench navigation', '工作台主页': 'Workbench home', '打开工作台主页': 'Open workbench home', '选择会话模式': 'Choose session mode',
-      '工作台市场': 'Workbench Market', '制作属于你的工作台': 'Build your own workbench', '制作我的工作台': 'Build my workbench', '返回工作台市场': 'Back to Workbench Market',
-      '工作台把专属界面、会话和资料组织在一起。可通过顶部快捷栏在会话与不同工作台之间切换。': 'Workbenches bring dedicated interfaces, sessions, and files together. Use the top switcher to move between sessions and workbenches.',
-      '遵循规范开发、安装并验证，也可以准备材料提交到工作台市场。': 'Follow the guidelines to build, install, and test a workbench. You can also prepare a market submission.',
+      '工作台市场': 'Workbench Market', '工作台把专属界面、会话和资料组织在一起。可通过顶部快捷栏在会话与不同工作台之间切换。': 'Workbenches bring dedicated interfaces, sessions, and files together. Use the top switcher to move between sessions and workbenches.',
       '有序组织专属界面、会话与资料': 'Organize your dedicated interfaces, conversations, and resources', '市场': 'Market', '全部类型': 'All types', '在此切换会话与不同工作台': 'Switch between conversations and workbenches here', '知道了': 'Got it', '停用': 'Disable', '启用': 'Enable', '已收藏': 'Favorited', '查看 GitHub': 'View GitHub', '查看详情': 'View details',
       '正在更新目录…': 'Updating catalog…', '正在首次读取市场目录…': 'Loading the market catalog for the first time…', '市场目录暂不可用': 'Market catalog unavailable', '请重试读取目录，或使用已安装的工作台。': 'Retry loading the catalog, or use your installed workbenches.',
       '刷新目录': 'Refresh catalog', '正在检查更新': 'Checking for updates', '检查更新': 'Check for updates', '正在检查…': 'Checking…',
@@ -54,22 +52,17 @@ window.__ModuleLoader__.load({
       '工作台安装变更需要重启 Harness 后生效。已有会话和数据不受影响。 ': 'Restart Harness to apply workbench installation changes. Existing sessions and data are preserved. ',
       '正在重启…': 'Restarting…', '立即重启': 'Restart now', '请从菜单 Harness → 重启 Harness。': 'Use Harness → Restart Harness in the menu.',
       '重新加载': 'Reload', '正在读取本地工作台…': 'Loading local workbenches…', '在线市场暂时无法读取，仍可使用已安装的工作台。 ': 'The online market is temporarily unavailable. Installed workbenches still work. ', '重试': 'Retry', '在线市场暂时无法更新，正在显示上一次成功读取的目录。': 'The online market could not be refreshed. Showing the last available catalog.',
-      '暂无': 'N/A', '作者': 'Author', '工作台信息': 'Workbench information', 'GitHub Stars：暂无数据': 'GitHub stars: no data', '下载数：暂无数据': 'Downloads: no data', '下载数': 'Downloads',
-      '会话': 'Sessions', '业务区域': 'Business area', '轮播': 'carousel', '上一张': 'Previous image', '下一张': 'Next image', '截图放大预览': 'Screenshot preview', '关闭截图预览': 'Close screenshot preview', '关闭': 'Close',
+      '暂无': 'N/A', '作者': 'Author', '工作台信息': 'Workbench information', 'GitHub Stars：暂无数据': 'GitHub stars: no data', '下载数：暂无数据': 'Downloads: no data', '下载数': 'Downloads', '详情': 'Details', '该目录未提供下载量': 'This catalog has no download count',
+      '会话': 'Sessions', '轮播': 'carousel', '上一张': 'Previous image', '下一张': 'Next image', '截图放大预览': 'Screenshot preview', '关闭截图预览': 'Close screenshot preview', '关闭': 'Close',
       '适用人群': 'Audience', '取消': 'Cancel', '确认卸载': 'Uninstall', '确认移除': 'Remove', '卸载': 'Uninstall', '移除': 'Remove',
       '这会卸载从市场安装的工作台，并移除左侧固定入口，重启 Harness 后生效。已有会话、项目文件和工作台笔记都会保留，之后重新安装仍可继续使用。': 'This uninstalls the market workbench and removes its sidebar shortcut after Harness restarts. Sessions, project files, and notes are preserved and can be used after reinstalling.',
       '这会从当前 Profile 卸载工作台插件，并移除左侧固定入口。若插件无法立即卸载，重启 Harness 后生效。已有会话、项目文件和工作台笔记都会保留。': 'This uninstalls the workbench plugin from the current profile and removes its sidebar shortcut. A Harness restart may be required. Sessions, project files, and notes are preserved.',
       '这会移除工作台安装记录和左侧固定入口。已有会话、项目文件和工作台笔记都会保留，之后重新安装仍可继续使用。': 'This removes the installation record and sidebar shortcut. Sessions, project files, and notes are preserved for future reinstalls.',
       '这会移除本地工作台和左侧固定入口。已有会话、项目文件和工作台笔记都会保留，之后重新安装仍可继续使用。': 'This removes the local workbench and sidebar shortcut. Sessions, project files, and notes are preserved for future reinstalls.',
-      '这个工作台暂时还没有填写介绍。': 'This workbench has no description yet.', '安装': 'Install', '正在安装…': 'Installing…', '查看安装说明': 'View installation instructions', '已安装': 'Installed', '运行中': 'Running', '已关闭': 'Off', '原生插件状态暂不可用': 'Plugin status unavailable', '更新': 'Update', '更新中…': 'Updating…', '重启后生效': 'Restart to apply', '更新失败': 'Update failed', '安装失败': 'Installation failed', '加载失败': 'Loading failed', '清除失败提示': 'Dismiss error',
+      '这个工作台暂时还没有填写介绍。': 'This workbench has no description yet.', '插件版本': 'Plugin version', '版本': 'Version', '最近更新': 'Updated', '安装': 'Install', '正在安装…': 'Installing…', '查看安装说明': 'View installation instructions', '已安装': 'Installed', '运行中': 'Running', '已关闭': 'Off', '原生插件状态暂不可用': 'Plugin status unavailable', '更新': 'Update', '更新中…': 'Updating…', '重启后生效': 'Restart to apply', '更新失败': 'Update failed', '安装失败': 'Installation failed', '加载失败': 'Loading failed', '清除失败提示': 'Dismiss error',
       '重试安装': 'Retry installation', '取消收藏': 'Remove favorite', '收藏工作台': 'Favorite workbench', '移除失联记录': 'Remove orphaned record', '移除残留记录': 'Remove stale record', '原生插件状态未知或不可卸载': 'Plugin status unknown or cannot be uninstalled',
       '还没有收藏工作台': 'No favorites yet', '还没有安装工作台': 'No installed workbenches yet', '没有找到匹配的工作台': 'No matching workbenches', '把鼠标移到市场卡片上，点击书签即可收藏。': 'Hover over a market card and select the bookmark to add a favorite.', '到工作台市场选择一个工作台开始。': 'Choose a workbench in the market to get started.', '试试其他关键词或分类。': 'Try another keyword or category.',
-      '已复制': 'Copied', '复制失败，请展开指令手动复制。': 'Copy failed. Open the instructions and copy them manually.',
-      '把开发指令交给 Agent': 'Give the development instructions to your agent', '工作台开发规范': 'workbench development guide', '复制开发指令': 'Copy development instructions', '收起指令': 'Hide instructions', '查看指令': 'View instructions',
-      '装到本机，自测确认能用': 'Install locally and test', '想上架，再按验收规范提交': 'Submit for listing when ready', '工作台市场验收规范': 'market acceptance guide', '工作台市场仓库': 'market repository', '上架分类': 'Market category', '让 Agent 按规范选择': 'Let the agent choose', '想要的新分类（可选）': 'Suggested new category (optional)', '例如：法务合规': 'For example: Legal compliance', '想要的新分类': 'Suggested new category', '复制投稿指令': 'Copy submission instructions', '开发工作台给 Agent 的指令': 'Development instructions for agent', '投稿工作台给 Agent 的指令': 'Submission instructions for agent', '工作台制作步骤': 'Workbench creation steps',
-      '已经提交了 PR？粘贴链接查看进度': 'Already submitted a PR? Paste its link to check progress', '投稿 PR 链接': 'Submission PR link', '正在查询…': 'Checking…', '查询': 'Check', '在 GitHub 查看': 'View on GitHub',
-      '提交 PR 就是进入审核，进度以 GitHub 上的 PR 为准，本机不保存投稿状态。PR 合并、市场目录更新后，工作台就会出现在工作台市场中。': 'Submitting a PR starts review. Track progress on GitHub; submission status is not stored locally. The workbench appears in the market after the PR is merged and the catalog updates.',
-      '保存失败，当前内容仍保留在界面中。': 'Save failed. Your text is still visible here.', '正在保存…': 'Saving…', '已保存在本地 · 此工作台的会话共用这份笔记': 'Saved locally · Sessions in this workbench share these notes', '工作台加载失败': 'Workbench failed to load', '请检查该工作台是否已正确安装，重启 DSH 后重试；若仍失败，请联系工作台作者修复。': 'Check that this workbench is installed correctly, then restart DSH and try again. If it still fails, contact the workbench author for a fix.',
+      '把开发指令交给 Agent': 'Give the development instructions to your agent', '保存失败，当前内容仍保留在界面中。': 'Save failed. Your text is still visible here.', '正在保存…': 'Saving…', '已保存在本地 · 此工作台的会话共用这份笔记': 'Saved locally · Sessions in this workbench share these notes', '工作台加载失败': 'Workbench failed to load', '请检查该工作台是否已正确安装，重启 DSH 后重试；若仍失败，请联系工作台作者修复。': 'Check that this workbench is installed correctly, then restart DSH and try again. If it still fails, contact the workbench author for a fix.',
       '可以直接新建工作区并开始对话，也可以使用已有工作区。新会话会自动关联这个工作台。': 'Create a workspace and start a session, or use an existing workspace. New sessions are linked to this workbench.', '新建工作区并开始对话': 'Create workspace and start session', '选择工作区': 'Choose workspace', '选择已有工作区': 'Choose an existing workspace', '选择或新建一个项目文件夹，即可创建工作区并开始对话。': 'Choose or create a project folder to start a session.', '在此工作区新建会话': 'New session in this workspace',
       '不能改变已有会话的工作台归属。': 'This session is already linked to a different workbench.', '会话不属于当前工作台。': 'This session does not belong to the current workbench.', '创建会话需要业务项目文件夹。': 'A project folder is required to create a session.',
       '卸载原生插件失败。': 'Could not uninstall the plugin.', '卸载原生插件未生效。': 'Plugin uninstallation did not take effect.', '原生插件卸载服务不可用。': 'The plugin uninstaller is unavailable.', '原生插件卸载服务不可用，请重启后重试。': 'The plugin uninstaller is unavailable. Restart and retry.', '另一个工作台正在安装，请稍候。': 'Another workbench is installing. Please wait.',
@@ -144,14 +137,8 @@ window.__ModuleLoader__.load({
     // compatibility, but the creation flow links to the current website version.
     const DEVELOPMENT_DOC_URL = 'https://dshdesktop.com/workbench/docs/development.md'
     const ACCEPTANCE_DOC_URL = 'https://dshdesktop.com/workbench/docs/market-acceptance.md'
-    const DEVELOPMENT_PAGE_URL = 'https://dshdesktop.com/workbench/docs/development/'
-    const ACCEPTANCE_PAGE_URL = 'https://dshdesktop.com/workbench/docs/market-acceptance/'
     const DEVELOPMENT_EN_DOC_URL = 'https://dshdesktop.com/workbench/docs/development-en.md'
     const ACCEPTANCE_EN_DOC_URL = 'https://dshdesktop.com/workbench/docs/market-acceptance-en.md'
-    const DEVELOPMENT_EN_PAGE_URL = 'https://dshdesktop.com/workbench/docs/development-en/'
-    const ACCEPTANCE_EN_PAGE_URL = 'https://dshdesktop.com/workbench/docs/market-acceptance-en/'
-    const developmentPageUrl = () => isEnglish() ? DEVELOPMENT_EN_PAGE_URL : DEVELOPMENT_PAGE_URL
-    const acceptancePageUrl = () => isEnglish() ? ACCEPTANCE_EN_PAGE_URL : ACCEPTANCE_PAGE_URL
     const GUIDE_READING = `先阅读并遵循工作台开发规范：${DEVELOPMENT_DOC_URL} 。它包含包格式、运行规则和本地自测清单。`
     const DEVELOPMENT_GUIDE_READING = `${GUIDE_READING}当前任务只做本地开发和安装，不需要处理市场投稿或发布。`
     const ACCEPTANCE_READING = `先阅读并遵循工作台市场验收规范：${ACCEPTANCE_DOC_URL} 。它包含上传 GitHub、安装来源、上架资料、收录 PR 和验收清单。`
@@ -474,6 +461,26 @@ window.__ModuleLoader__.load({
             loadFailure: !bundle && this.native.status === NATIVE_STATUS.ready ? '工作台插件当前不可用。' : '' })
         }
         return remote
+      }
+      // The enterprise market lists a workbench under the identity it was
+      // published with, and a published bundle carries no display name of its
+      // own. This device holds the entry that names the same workbench, so the
+      // market row and the installed row can describe it in the same words.
+      localIdentityFor(item) {
+        if (!item) return null
+        const key = typeof item.workbenchKey === 'string' ? item.workbenchKey.toLowerCase() : ''
+        if (key && (this.catalog.has(key) || this.knownProviders[key])) return key
+        const legacy = typeof item.legacyId === 'string' ? item.legacyId : ''
+        if (legacy) {
+          const listed = this.remoteCatalog.find(entry => entry.workbenchId === legacy || entry.legacyWorkbenchIds?.includes(legacy))
+          if (listed?.id) return listed.id
+        }
+        const name = typeof item.packageName === 'string' ? item.packageName : ''
+        if (name) {
+          for (const [id, provider] of this.catalog) if (provider.sourcePackage === name) return id
+          for (const [id, remembered] of Object.entries(this.knownProviders)) if (remembered?.sourcePackage === name) return id
+        }
+        return null
       }
       sourcePackage() {
         // Cordis fiber.name is a generated short name and can collide between
@@ -1477,7 +1484,6 @@ window.__ModuleLoader__.load({
       :is(.dshWbMarket,.dshWbSidebarSwitcher,.dshWbInit,.dshWbNotice) :is(button,input,select,textarea):focus-visible{outline:2px solid var(--dsw-alias-label-primary);outline-offset:2px}
       .dshWbBtn{border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);border-radius:6px;padding:5px 10px;white-space:nowrap}
       a.dshWbBtn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
-      .dshWbStatusForm{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:12px}.dshWbStatusForm label{display:flex;flex-direction:column;gap:4px;flex:1 1 240px;min-width:0;font-size:13px}.dshWbStatusForm input{min-width:0;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;padding:5px 8px;background:var(--dsw-alias-bg-layer-1);color:inherit}.dshWbStatusResult{flex-basis:100%;font-size:13px;line-height:1.6}
       .dshWb .dshWbBtn:not(.dshWbPrimary):not([role=tab]):hover:not(:disabled),.dshWb .dshWbBtn:not(.dshWbPrimary):not([role=tab]):active:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
       .dshWb .dshWbPrimary{background:var(--dsw-alias-button-primary-fill);color:var(--dsw-alias-label-primary-foreground);border-color:transparent}
       .dshWb .dshWbPrimary:hover:not(:disabled),.dshWb .dshWbPrimary:active:not(:disabled){background:var(--dsw-alias-button-primary-hover,var(--dsw-alias-button-primary-fill));color:var(--dsw-alias-label-primary-foreground)}
@@ -1491,16 +1497,14 @@ window.__ModuleLoader__.load({
       .dshWbMarketHeader{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin:0;padding:var(--dsh-page-title-top-spacing,56px) max(var(--dsh-wb-page-gutter),calc((100% - 1376px)/2)) 24px}
       html[data-platform=darwin] .dshWbMarketHeader{-webkit-app-region:drag}
       .dshWbMarketHeaderText{flex:1;min-width:0;max-width:70ch}.dshWbMarket h1{font-size:28px;line-height:36px;letter-spacing:-.025em;font-weight:650;margin:0 0 7px;text-wrap:balance}.dshWbMarketHeader p{margin:0}
-      .dshWbMarketHeaderActions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
       /* The header owns its surrounding whitespace so the whole band is draggable.
          The collapsed caption controls keep their own no-drag corner. */
       html[data-platform=darwin] [data-sidebar-collapsed] .dshWbMarketHeader{padding-top:max(var(--dsh-page-title-top-spacing,56px),var(--dsh-frame-top-clearance,48px))}
       html[data-platform=darwin] [data-sidebar-collapsed] .dshWbMarketHeader::before{content:'';position:absolute;top:0;left:0;width:var(--dsh-frame-leading-clearance,160px);height:var(--dsh-frame-top-clearance,48px);-webkit-app-region:no-drag}
       html[data-platform=darwin] .dshWbMarketModalOpen .dshWbMarketHeader{-webkit-app-region:no-drag}
       .dshWbMarketHeader :is(button,a,input,select,textarea){-webkit-app-region:no-drag}
-      .dshWbMarket .dshWbRefresh{display:grid;place-items:center;width:30px;height:30px;min-width:30px;min-height:30px;max-width:30px;max-height:30px;padding:0;flex:none;border-radius:50%;corner-shape:round}.dshWbRefresh::before,.dshWbRefresh::after{corner-shape:round}.dshWbRefreshHint,.dshWbControlHint{position:relative;display:inline-flex;flex:none}.dshWbControlTooltip{display:none;position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:5;padding:5px 8px;border-radius:5px;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-label-primary-foreground);font-size:12px;line-height:18px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.12)}.dshWbRefreshHint:hover .dshWbControlTooltip,.dshWbRefreshHint:focus-within .dshWbControlTooltip,.dshWbControlHint:hover .dshWbControlTooltip,.dshWbControlHint:focus-within .dshWbControlTooltip,.dshWbMediaOpen:hover~.dshWbControlTooltip,.dshWbMediaOpen:focus-visible~.dshWbControlTooltip{display:block}.dshWbControlTooltip::after{content:"";position:absolute;left:50%;top:-4px;width:8px;height:8px;transform:translateX(-50%) rotate(45deg);background:inherit;border-radius:0}.dshWbCardControls .dshWbControlTooltip,.dshWbSwitchHint .dshWbControlTooltip{top:auto;bottom:calc(100% + 8px)}.dshWbCardControls .dshWbControlTooltip::after,.dshWbSwitchHint .dshWbControlTooltip::after,.dshWbMedia>.dshWbControlTooltip::after{top:auto;bottom:-4px}.dshWbMedia>.dshWbControlTooltip{top:auto;bottom:44px;left:auto;right:0;transform:none}.dshWbMedia>.dshWbControlTooltip::after{left:auto;right:20px;transform:rotate(45deg)}.dshWbCard:has(.dshWbControlHint:hover),.dshWbCard:has(.dshWbControlHint:focus-within),.dshWbCard:has(.dshWbMediaOpen:hover),.dshWbCard:has(.dshWbMediaOpen:focus-visible){z-index:4}.dshWbRefresh[aria-busy=true] svg{animation:dshWbSpin .8s linear infinite}.dshWbRetry[aria-busy=true] svg,.dshWbUpdate[aria-busy=true] svg{animation:dshWbSpin .8s linear infinite}@keyframes dshWbSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.dshWbRefresh[aria-busy=true] svg,.dshWbRetry[aria-busy=true] svg,.dshWbUpdate[aria-busy=true] svg{animation:none}}
+      .dshWbMarket .dshWbRefresh{display:grid;place-items:center;width:30px;height:30px;min-width:30px;min-height:30px;max-width:30px;max-height:30px;padding:0;flex:none;border-radius:50%;corner-shape:round}.dshWbRefresh::before,.dshWbRefresh::after{corner-shape:round}.dshWbRefreshHint,.dshWbControlHint{position:relative;display:inline-flex;flex:none}.dshWbControlTooltip{display:none;position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:5;padding:5px 8px;border-radius:5px;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-label-primary-foreground);font-size:12px;line-height:18px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.12)}.dshWbRefreshHint:hover .dshWbControlTooltip,.dshWbRefreshHint:focus-within .dshWbControlTooltip,.dshWbControlHint:hover .dshWbControlTooltip,.dshWbControlHint:focus-within .dshWbControlTooltip{display:block}.dshWbControlTooltip::after{content:"";position:absolute;left:50%;top:-4px;width:8px;height:8px;transform:translateX(-50%) rotate(45deg);background:inherit;border-radius:0}.dshWbCardActions .dshWbControlTooltip,.dshWbSwitchHint .dshWbControlTooltip{top:auto;bottom:calc(100% + 8px)}.dshWbCardActions .dshWbControlTooltip::after,.dshWbSwitchHint .dshWbControlTooltip::after{top:auto;bottom:-4px}.dshWbCard:has(.dshWbControlHint:hover),.dshWbCard:has(.dshWbControlHint:focus-within){z-index:4}.dshWbRefresh[aria-busy=true] svg{animation:dshWbSpin .8s linear infinite}.dshWbRetry[aria-busy=true] svg,.dshWbUpdate[aria-busy=true] svg{animation:dshWbSpin .8s linear infinite}@keyframes dshWbSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.dshWbRefresh[aria-busy=true] svg,.dshWbRetry[aria-busy=true] svg,.dshWbUpdate[aria-busy=true] svg{animation:none}}
       .dshWbCheckUpdates{display:inline-flex;align-items:center;gap:6px;width:auto;padding:5px 10px}
-      .dshWbCreate{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;flex:none}
       .dshWbToolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin:0 0 20px;padding-top:20px}
       .dshWbTabs{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
       .dshWbTabs [role=tablist]{display:flex;gap:4px;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none}.dshWbTabs [role=tablist]::-webkit-scrollbar{display:none}
@@ -1518,35 +1522,36 @@ window.__ModuleLoader__.load({
       .dshWbSort select{min-width:110px;max-width:100%;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;padding:7px 9px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer}
       .dshWb .dshWbCategoryFilter{border:0;background:transparent;border-radius:999px;padding:5px 10px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
       .dshWb .dshWbCategoryFilter:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}.dshWb .dshWbCategoryFilter[aria-pressed=true]{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-label-primary-foreground)}
-      .dshWbSubmit{margin:0;padding:24px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;background:var(--dsw-alias-bg-layer-1)}
-      .dshWbStepNum{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-layer-1);font-size:13px;font-weight:700;margin-bottom:10px;flex-shrink:0}
-      .dshWbSteps{display:grid;grid-template-columns:1fr;gap:12px;margin:0 0 24px}
-      .dshWbStep{min-width:0;padding:18px 20px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-module-platform)}
-      .dshWbStep strong{display:block;margin-bottom:6px;font-size:15px;line-height:22px}.dshWbStep p{margin:0;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:20px}.dshWbStep a{color:var(--dsw-alias-label-primary)}
-      .dshWbStepActions{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
-      .dshWbStepLink{background:none;border:0;padding:0;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:20px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-      .dshWbStep .dshWbPrompt{margin-top:12px;min-height:150px}
-      .dshWbSubmitCategory{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0 2px}
-      .dshWbSubmitCategory label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dsw-alias-label-secondary)}
-      .dshWbSubmitCategory select,.dshWbSubmitCategory input{height:28px;min-width:0;padding:0 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-bg-module-platform);color:var(--dsw-alias-label-primary);font:inherit}
-      .dshWbSubmitOutcome{margin-top:14px!important;padding-top:12px;border-top:1px solid var(--dsw-alias-border-l2);font-size:13px}
-      .dshWbPrompt{display:block;width:100%;min-height:160px;resize:vertical;margin:0;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-bg-module-platform);font-family:ui-monospace,SFMono-Regular,Menlo,monospace!important;font-size:11px!important;line-height:18px!important}
-      .dshWbGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
-      .dshWbCard{position:relative;height:360px;box-sizing:border-box;container:workbench-card / inline-size;min-width:0;border:0;border-radius:14px;display:flex;flex-direction:column;background:var(--dsw-alias-bg-module-platform);overflow:visible;transition:background .16s ease-out}
+      .dshWbList{display:flex;flex-direction:column;gap:6px;min-width:0}
+      .dshWbListHead,.dshWbCard{--dsh-wb-actions-track:minmax(var(--dsh-wb-actions-width,0px),max-content);display:grid;grid-template-columns:44px minmax(0,1fr) 78px 104px 44px 76px var(--dsh-wb-actions-track);align-items:center;gap:12px;min-width:0}
+      .dshWbListHead{padding:0 14px 2px;font-size:11px;line-height:16px;font-weight:550;color:var(--dsw-alias-label-tertiary)}
+      .dshWbListHead>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .dshWbCard{position:relative;box-sizing:border-box;min-width:0;border:0;border-radius:12px;padding:10px 14px;background:var(--dsw-alias-bg-module-platform);overflow:visible;transition:background .16s ease-out}
       .dshWbCard:hover,.dshWbCard:focus-within{background:color-mix(in srgb,var(--dsw-alias-bg-module-platform),var(--dsw-alias-label-primary) 5%)}
       .dshWbCard:has(.dshWbFailureHint:hover),.dshWbCard:has(.dshWbFailureHint:focus-within){overflow:visible;z-index:3}
-      .dshWbCardBody{display:flex;flex-direction:column;gap:8px;padding:16px;min-height:0;flex:1 1 0;box-sizing:border-box;min-width:0}.dshWbCardTitle{display:flex;align-items:center;gap:8px;min-width:0;height:26px;flex:0 0 26px}.dshWbCardTitle h2{flex:1;min-width:0;white-space:nowrap;overflow:hidden}.dshWbCardTitle .dshWbTitleLink{min-width:0;overflow:hidden;white-space:nowrap}
-      .dshWbCard h2{overflow-wrap:anywhere;display:flex;align-items:center;gap:7px;min-width:0;font-size:18px;line-height:26px;letter-spacing:-.018em;font-weight:650;margin:0}.dshWbCard p{overflow-wrap:anywhere;margin:0;font-size:14px;line-height:22px}.dshWbCardDescription{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;height:66px;min-height:66px;max-height:66px}
-      .dshWbCard .dshWbActions{margin-top:auto;flex-shrink:0;min-height:36px;gap:8px;padding-top:8px;align-items:center;justify-content:flex-end;flex-wrap:nowrap}.dshWbCardVersionActions{display:flex;align-items:center;gap:8px;min-width:0;margin-right:auto;flex:1 1 0;flex-wrap:nowrap}.dshWbCardControls{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0;flex-shrink:0}.dshWbCardVersion{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);white-space:nowrap;font-variant-numeric:tabular-nums}.dshWbCardIcon{display:grid;place-items:center;width:20px;height:20px;flex-shrink:0;color:var(--dsw-alias-label-secondary)}.dshWbGlyph{display:inline-grid;place-items:center;line-height:1;flex-shrink:0}.dshWbMonogram{box-sizing:border-box;border:1.3px solid currentColor;border-radius:4px;font-weight:600}.dshWbCard .dshWbBtn{font-size:12px;line-height:18px;padding:6px 11px}.dshWbInstalled{display:inline-flex;align-items:center;min-height:32px;padding:6px 11px;box-sizing:border-box;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}.dshWbInstallFailed{color:var(--dsw-alias-state-error-primary)}.dshWbFailureHint{position:static;display:inline-flex;flex:none;align-items:center;gap:2px;color:var(--dsw-alias-state-error-primary);font-size:12px;line-height:18px;white-space:nowrap;cursor:help}.dshWbFailureIcon{display:inline-grid;place-items:center;width:24px;height:24px;flex:0 0 24px;color:var(--dsw-alias-state-error-primary)}.dshWbFailureTooltip{display:none;position:absolute;z-index:4;bottom:56px;left:16px;right:16px;width:auto;max-width:none;max-height:140px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);box-shadow:0 8px 24px rgba(0,0,0,.14);font-size:12px;line-height:18px}.dshWbFailureHint:hover .dshWbFailureTooltip,.dshWbFailureHint:focus-within .dshWbFailureTooltip{display:block}.dshWbRetry{display:inline-grid;flex:0 0 28px;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-primary)}.dshWbRetry:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}.dshWbRunSwitch{position:relative;width:38px;height:22px;flex:0 0 38px;padding:0;border:0;border-radius:999px;background:var(--dsw-alias-border-l2);transition:background .15s}.dshWbRunSwitch[aria-checked=true]{background:var(--dsw-alias-label-primary)}.dshWbRunSwitch::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-bg-layer-1);transition:transform .15s}.dshWbRunSwitch[aria-checked=true]::after{transform:translateX(16px)}
-      .dshWbCategory{margin-left:auto;font-size:11px;line-height:18px;color:var(--dsw-alias-label-secondary);background:transparent;padding:0;white-space:nowrap}
-      .dshWbFailureIcon:focus-visible{outline:2px solid var(--dsw-alias-state-error-primary);outline-offset:2px;border-radius:4px}
-      .dshWbMedia{position:relative;aspect-ratio:3/1;max-height:120px;flex-shrink:0;margin:16px 16px 0;border-radius:6px;background:var(--dsw-alias-bg-module-platform);overflow:visible}
-      .dshWbMediaOpen{overflow:hidden;border-radius:6px;display:block;position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:transparent;cursor:pointer}.dshWbMediaOpen:focus-visible{outline:2px solid var(--dsw-alias-label-primary);outline-offset:-3px;z-index:1}.dshWbMediaZoom{opacity:0;transition:opacity .16s;position:absolute;right:12px;bottom:10px;display:grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-label-primary-foreground)}.dshWbMediaOpen:hover .dshWbMediaZoom,.dshWbMediaOpen:focus-visible .dshWbMediaZoom{opacity:1}
-      .dshWbPreview{position:absolute;inset:0;display:grid;grid-template-rows:22px 1fr;background:var(--dsw-alias-bg-module-platform);overflow:hidden;color:var(--dsw-alias-label-secondary)}
-      .dshWbPreviewBar{display:flex;align-items:center;gap:4px;padding:0 9px;border-bottom:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1)}.dshWbPreviewDot{width:4px;height:4px;border-radius:50%;background:var(--dsw-alias-border-l2)}
-      .dshWbPreviewCanvas{display:grid;min-height:0}.dshWbPreviewPane{padding:13px;min-width:0;font-size:10px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dshWbPreviewPane+.dshWbPreviewPane{border-left:1px solid var(--dsw-alias-border-l2)}
-      .dshWbPreviewPane i{height:4px;background:var(--dsw-alias-border-l2);display:block;border-radius:2px;margin-top:9px;width:78%}.dshWbPreviewPane i:last-child{width:48%}.dshWbPreviewPane em{display:block;width:28px;height:28px;border-radius:7px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2);margin-bottom:12px}
+      .dshWbCardLead{display:flex;align-items:center;justify-content:center;width:44px;height:32px}
+      .dshWbCardTile{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary)}
+      .dshWbCardName{display:flex;flex-direction:column;gap:2px;min-width:0}
+      .dshWbCardTitle{display:flex;align-items:center;gap:8px;min-width:0}.dshWbCardTitle h2{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden}.dshWbCardTitle .dshWbTitleLink{min-width:0;overflow:hidden;white-space:nowrap}
+      .dshWbCard h2{overflow-wrap:anywhere;display:flex;align-items:center;gap:7px;min-width:0;font-size:15px;line-height:22px;letter-spacing:-.015em;font-weight:650;margin:0}.dshWbCard p{overflow-wrap:anywhere;margin:0;font-size:12.5px;line-height:18px}.dshWbCardSummary{display:flex;align-items:center;gap:6px;min-width:0}.dshWbCardSummary .dshWbAuthor{min-width:0;flex:none}.dshWbCardSummary .dshWbAuthor b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px}.dshWbCardDivider{width:3px;height:3px;border-radius:50%;background:var(--dsw-alias-label-tertiary);flex:none}.dshWbCard .dshWbCardDescription{flex:1 1 auto;min-width:0;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .dshWbCardCell{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
+      .dshWbCardValue{color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums;white-space:nowrap}
+      .dshWbCardEmpty{color:var(--dsw-alias-label-tertiary)}
+      .dshWbCardThumb{flex:none;width:44px;height:32px;padding:0;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;overflow:hidden;background:var(--dsw-alias-bg-layer-1);cursor:pointer}
+      .dshWbCardThumb:focus-visible{outline:2px solid var(--dsw-alias-label-primary);outline-offset:2px}
       .dshWbCardScreenshot{display:block;width:100%;height:100%;object-fit:cover;background:var(--dsw-alias-bg-module-platform)}
+      .dshWbCardActions{display:flex;align-items:center;gap:8px;flex:none}
+      .dshWbCardVersion{font-size:11px;line-height:16px;padding:1px 6px;border-radius:5px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
+      .dshWbCardIcon{display:grid;place-items:center;width:20px;height:20px;flex-shrink:0;color:var(--dsw-alias-label-secondary)}.dshWbGlyph{display:inline-grid;place-items:center;line-height:1;flex-shrink:0}.dshWbMonogram{box-sizing:border-box;border:1.3px solid currentColor;border-radius:4px;font-weight:600}
+      .dshWbCard .dshWbBtn{font-size:12px;line-height:18px;padding:6px 11px}
+      .dshWbInstalled{display:inline-flex;align-items:center;min-height:32px;padding:6px 11px;box-sizing:border-box;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}.dshWbInstallFailed{color:var(--dsw-alias-state-error-primary)}
+      .dshWbFailureHint{position:static;display:inline-flex;flex:none;align-items:center;gap:2px;color:var(--dsw-alias-state-error-primary);font-size:12px;line-height:18px;white-space:nowrap;cursor:help}
+      .dshWbFailureIcon{display:inline-grid;place-items:center;width:24px;height:24px;flex:0 0 24px;color:var(--dsw-alias-state-error-primary)}.dshWbFailureIcon:focus-visible{outline:2px solid var(--dsw-alias-state-error-primary);outline-offset:2px;border-radius:4px}
+      .dshWbFailureTooltip{display:none;position:absolute;z-index:4;bottom:56px;left:16px;right:16px;width:auto;max-width:none;max-height:140px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);box-shadow:0 8px 24px rgba(0,0,0,.14);font-size:12px;line-height:18px}
+      .dshWbFailureHint:hover .dshWbFailureTooltip,.dshWbFailureHint:focus-within .dshWbFailureTooltip{display:block}
+      .dshWbRetry{display:inline-grid;flex:0 0 28px;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-primary)}.dshWbRetry:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
+      .dshWbRunSwitch{position:relative;width:38px;height:22px;flex:0 0 38px;padding:0;border:0;border-radius:999px;background:var(--dsw-alias-border-l2);transition:background .15s}.dshWbRunSwitch[aria-checked=true]{background:var(--dsw-alias-label-primary)}.dshWbRunSwitch::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-bg-layer-1);transition:transform .15s}.dshWbRunSwitch[aria-checked=true]::after{transform:translateX(16px)}
+      .dshWbCategory{margin-left:0;font-size:11px;line-height:18px;color:var(--dsw-alias-label-secondary);background:transparent;padding:0;white-space:nowrap}
       .dshWbCard .dshWbFavorite,.dshWbCard .dshWbRoundButton{position:relative;display:inline-grid;place-items:center;width:30px;height:30px;min-width:30px;min-height:30px;max-width:30px;max-height:30px;flex:0 0 30px;padding:0;border:1px solid var(--dsw-alias-border-l2);border-radius:50%;corner-shape:round;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);text-decoration:none}
       .dshWbCard :is(.dshWbFavorite,.dshWbRoundButton)::before,.dshWbCard :is(.dshWbFavorite,.dshWbRoundButton)::after{corner-shape:round}
       .dshWbFavorite:hover:not(:disabled),.dshWbRoundButton:hover{border-color:var(--dsw-alias-label-secondary);color:var(--dsw-alias-label-primary)}.dshWbFavorite[aria-pressed=true]{color:var(--dsw-alias-label-primary)}.dshWbFavorite[aria-pressed=true] svg{fill:currentColor}
@@ -1558,7 +1563,7 @@ window.__ModuleLoader__.load({
       .dshWbMetaItem{display:flex;align-items:center;gap:5px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px;min-width:0}.dshWbMetaItem svg{flex:0 0 auto}.dshWbMetaItem b{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-primary)}.dshWbMetaItem small{font-size:10px;line-height:16px;color:var(--dsw-alias-label-secondary);white-space:nowrap}.dshWbAuthor b{font-size:12px}.dshWbMetaItem:not(:first-child) small{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
       .dshWbCard .dshWbMeta{padding:0;border:0;gap:12px}.dshWbCard .dshWbMetaItem{font-size:12px}.dshWbCard .dshWbAvatar{width:20px;height:20px}.dshWbCard .dshWbAuthor b{font-size:13px}.dshWbCard .dshWbMetaItem small{font-size:11px}
       .dshWbVersion{font-size:10px;color:var(--dsw-alias-label-secondary);white-space:nowrap}.dshWbPending{font-weight:600;color:var(--dsw-alias-label-primary)}
-      .dshWbEmpty{grid-column:1/-1;display:flex;min-height:240px;align-items:center;justify-content:center;text-align:center;padding:32px;border:1px dashed var(--dsw-alias-border-l2);border-radius:14px;background:var(--dsw-alias-bg-module-platform)}.dshWbEmpty strong{display:block;font-size:15px;margin-bottom:5px}.dshWbEmpty p{margin:0}
+      .dshWbEmpty{width:100%;display:flex;min-height:240px;align-items:center;justify-content:center;text-align:center;padding:32px;border:1px dashed var(--dsw-alias-border-l2);border-radius:14px;background:var(--dsw-alias-bg-module-platform)}.dshWbEmpty strong{display:block;font-size:15px;margin-bottom:5px}.dshWbEmpty p{margin:0}
       .dshWbMoreContainer{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 0 8px;margin:0 auto;width:100%}.dshWbMore{min-width:140px;height:36px;font-size:13px;font-weight:550;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-module-platform);color:var(--dsw-alias-label-primary);cursor:pointer;transition:background .15s}.dshWbMore:hover{background:var(--dsw-alias-bg-layer-2)}.dshWbMoreCount{margin:0;font-size:12px;color:var(--dsw-alias-label-tertiary);line-height:18px}
       .dshWbDetail{padding:16px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;margin-bottom:16px;background:var(--dsw-alias-bg-layer-1)}
       .dshWbDetail h2{font-size:16px;line-height:24px;margin:0 auto 0 0}.dshWbDetail p{font-size:13px;line-height:21px;margin:10px 0 0}
@@ -1570,8 +1575,7 @@ window.__ModuleLoader__.load({
       .dshWbCarouselNav[data-side=prev]{left:12px}.dshWbCarouselNav[data-side=next]{right:12px}.dshWbCarousel:hover .dshWbCarouselNav:not(:disabled),.dshWbCarouselNav:focus-visible{opacity:1}
       .dshWbCarouselDots{position:absolute;left:50%;bottom:10px;display:flex;gap:6px;transform:translateX(-50%)}.dshWbCarouselDots span{width:6px;height:6px;border-radius:50%;background:rgba(0,0,0,.22);transition:width .16s,background .16s}.dshWbCarouselDots span[data-active=true]{width:16px;border-radius:3px;background:rgba(0,0,0,.6)}
       .dshWbCarouselCount{position:absolute;right:10px;bottom:8px;padding:1px 7px;border-radius:9px;background:rgba(0,0,0,.45);color:#fff;font-size:11px;line-height:18px;font-variant-numeric:tabular-nums}
-      .dshWbCardControls>.dshWbControlHint,.dshWbCardControls>.dshWbInstalled{flex:none}
-      @container workbench-card (max-width:360px){.dshWbUpdateText{display:none}.dshWbCard .dshWbActions,.dshWbCardVersionActions,.dshWbCard .dshWbCardControls,.dshWbMetrics{gap:4px}.dshWbCard .dshWbUninstall{padding-inline:8px}.dshWbMetrics .dshWbMetaItem{gap:3px}.dshWbMetrics .dshWbMetaItem b{max-width:30px}}
+      .dshWbCardActions>.dshWbControlHint,.dshWbCardActions>.dshWbInstalled{flex:none}
       @media(hover:none){.dshWbCarouselNav:not(:disabled){opacity:1}}
       .dshWbDetailLightbox{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.75);cursor:pointer}
       .dshWbDetailLightbox img{max-width:92vw;max-height:92vh;object-fit:contain;border-radius:6px}.dshWbLightboxClose{position:fixed;right:22px;top:22px;width:36px;height:36px;border:0;border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-size:20px;line-height:1}
@@ -1617,18 +1621,19 @@ window.__ModuleLoader__.load({
       .dshWb [hidden]{display:none!important}
       @media(hover:none){.dshWbFavorite{opacity:1;transform:none}}
       @media(hover:none){.dshWbUninstall{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.dshWbCard,.dshWbFavorite,.dshWbUninstall,.dshWbModal,.dshWbModalBackdrop,.dshWbDockSwitch::after{animation:none;transition:none}}
-      .dshWbMarketHeaderText .dshWbSearch{display:block;margin-top:16px;width:100%;min-width:0}.dshWbMarketHeaderActions{padding-top:4px}.dshWbMarketHeader{background-color:var(--dsw-alias-bg-module-platform);background-image:url("/api/desktop-workbenches/assets/market-header.png");background-position:right center;background-size:cover;background-repeat:no-repeat;background-blend-mode:multiply}
-      .dshWbAuthorRow{display:flex;align-items:center;gap:4px;min-width:0}.dshWbAuthorRow .dshWbCardVersion::before{content:"· ";}.dshWbAuthorRow .dshWbAuthor{min-width:0}.dshWbAuthorRow .dshWbAuthor b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .dshWbMarketHeaderText .dshWbSearch{display:block;margin-top:16px;width:100%;min-width:0}.dshWbMarketHeader{background-color:var(--dsw-alias-bg-module-platform);background-image:url("/api/desktop-workbenches/assets/market-header.png");background-position:right center;background-size:cover;background-repeat:no-repeat;background-blend-mode:multiply}
+
       .dshWbMetrics .dshWbMetaItem small{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-      .dshWbMetrics{display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;overflow:hidden}.dshWbCard .dshWbMetaItem b{font-size:11px}.dshWbCard .dshWbAuthor b{font-size:12px}.dshWbCard .dshWbAvatar{width:16px;height:16px}.dshWbCard .dshWbBtn{border-radius:999px;corner-shape:round}.dshWbCard .dshWbUninstall,.dshWbCard .dshWbRunSwitch{corner-shape:round}.dshWbCard :is(.dshWbBtn,.dshWbUninstall,.dshWbRunSwitch)::before,.dshWbCard :is(.dshWbBtn,.dshWbUninstall,.dshWbRunSwitch)::after{corner-shape:round}.dshWbCard .dshWbAuthor{gap:4px}.dshWbCard .dshWbCardControls{gap:8px}.dshWbCard .dshWbInstalled{padding:4px 0;white-space:nowrap}
-      .dshWbDescriptionHint{position:relative;min-width:0;margin-top:8px}
+      .dshWbMetrics{display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;overflow:hidden}.dshWbCard .dshWbMetaItem b{font-size:11px}.dshWbCard .dshWbAuthor b{font-size:12px}.dshWbCard .dshWbAvatar{width:16px;height:16px}.dshWbCard .dshWbBtn{border-radius:999px;corner-shape:round}.dshWbCard .dshWbUninstall,.dshWbCard .dshWbRunSwitch{corner-shape:round}.dshWbCard :is(.dshWbBtn,.dshWbUninstall,.dshWbRunSwitch)::before,.dshWbCard :is(.dshWbBtn,.dshWbUninstall,.dshWbRunSwitch)::after{corner-shape:round}.dshWbCard .dshWbAuthor{gap:4px}.dshWbCardActions{gap:8px}.dshWbCard .dshWbInstalled{padding:4px 0;white-space:nowrap}
+
       .dshWbSwitcherHint{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:10;display:flex;flex-direction:column;align-items:flex-start;gap:8px;border-radius:8px;padding:12px;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-label-primary-foreground);font-size:12px;line-height:18px;box-shadow:0 8px 24px rgba(0,0,0,.14)}.dshWbSwitcherHint button{border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;padding:3px 10px;font:inherit;cursor:pointer}.dshWbFavorite:focus-visible,.dshWbRoundButton:focus-visible,.dshWbUninstall:focus-visible,.dshWbRunSwitch:focus-visible{outline:2px solid var(--dsw-alias-label-primary);outline-offset:3px}
-      @container workbench-market (max-width:760px){.dshWbBrowseTools{margin-left:auto}.dshWbToolbar{align-items:flex-start}.dshWbMarketHeaderActions{max-width:180px}.dshWbCardBody{padding:16px}}
-      @media(hover:none){.dshWbMediaZoom{opacity:1}}@media(prefers-reduced-motion:reduce){.dshWbMediaZoom,.dshWbRunSwitch,.dshWbRunSwitch::after{transition:none}}
-      @container workbench-market (max-width:760px){.dshWbGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
-      @container workbench-market (max-width:520px){.dshWbGrid{grid-template-columns:1fr}}
+      @container workbench-market (max-width:760px){.dshWbBrowseTools{margin-left:auto}.dshWbToolbar{align-items:flex-start}}
+      @media(prefers-reduced-motion:reduce){.dshWbRunSwitch,.dshWbRunSwitch::after{transition:none}}
+      @container workbench-market (max-width:1180px){.dshWbListHead,.dshWbCard{grid-template-columns:44px minmax(0,1fr) 78px 92px 44px 68px var(--dsh-wb-actions-track)}}
+      @container workbench-market (max-width:960px){.dshWbColUpdated{display:none}.dshWbListHead,.dshWbCard{grid-template-columns:44px minmax(0,1fr) 78px 44px 68px var(--dsh-wb-actions-track)}}
+      @container workbench-market (max-width:760px){.dshWbColDownloads{display:none}.dshWbListHead,.dshWbCard{grid-template-columns:44px minmax(0,1fr) 78px 44px var(--dsh-wb-actions-track)}}@container workbench-market (max-width:520px){.dshWbColLead{display:none}.dshWbListHead,.dshWbCard{grid-template-columns:minmax(0,1fr) 78px 44px var(--dsh-wb-actions-track)}}
       @media(max-width:900px){.dshWbMarket{padding-bottom:40px;--dsh-wb-page-gutter:24px}.dshWbBusiness{min-width:180px}}
-      @media(max-width:640px){.dshWbMarket{padding-bottom:40px;--dsh-wb-page-gutter:16px}.dshWbMarketHeader{flex-direction:column;margin:0;padding:20px 16px 22px}.dshWbMarketHeaderActions{width:100%;justify-content:flex-start}.dshWbCreate{flex:1;justify-content:center}.dshWbTabs{min-width:0}.dshWbTabs [role=tablist]{width:100%}.dshWbBody{flex-direction:column}.dshWbBusiness,.dshWbBusiness[data-side=left]{order:2;width:100%;max-width:none;min-width:0;max-height:35%;border-left:0;border-top:1px solid var(--dsw-alias-border-l2)}.dshWbBusiness textarea{min-height:100px}.dshWbGrid{grid-template-columns:1fr}.dshWbBrowseTools,.dshWbSearch{width:100%}.dshWbCategories{width:100%}.dshWbSteps{grid-template-columns:1fr}.dshWbConfirm .dshWbActions{flex-direction:column;align-items:stretch}.dshWbConfirm .dshWbActions .dshWbBtn{width:100%}}
+      @media(max-width:640px){.dshWbMarket{padding-bottom:40px;--dsh-wb-page-gutter:16px}.dshWbMarketHeader{flex-direction:column;margin:0;padding:20px 16px 22px}.dshWbTabs{min-width:0}.dshWbTabs [role=tablist]{width:100%}.dshWbBody{flex-direction:column}.dshWbBusiness,.dshWbBusiness[data-side=left]{order:2;width:100%;max-width:none;min-width:0;max-height:35%;border-left:0;border-top:1px solid var(--dsw-alias-border-l2)}.dshWbBusiness textarea{min-height:100px}.dshWbBrowseTools,.dshWbSearch{width:100%}.dshWbCategories{width:100%}.dshWbConfirm .dshWbActions{flex-direction:column;align-items:stretch}.dshWbConfirm .dshWbActions .dshWbBtn{width:100%}}
     `
     function ensureStyles() {
       const existing = document.querySelector('style[data-plugin-css="dsh-desktop-workbenches"]')
@@ -1719,6 +1724,7 @@ window.__ModuleLoader__.load({
       if (name === 'refresh') return h('svg', common, h('path', { d: 'M20 7v5h-5' }), h('path', { d: 'M18.2 16a8 8 0 1 1 .9-7.9L20 12' }))
       if (name === 'failure') return h('svg', common, h('circle', { cx: 12, cy: 12, r: 9 }), h('path', { d: 'M12 7v6m0 4h.01' }))
       if (name === 'plus') return h('svg', common, h('path', { d: 'M12 5v14M5 12h14' }))
+      if (name === 'clock') return h('svg', common, h('circle', { cx: 12, cy: 12, r: 8.5 }), h('path', { d: 'M12 7.2V12l3.2 1.9' }))
       if (name === 'remove') return h('svg', common, h('path', { d: 'M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5' }))
       if (name === 'market') return h('svg', common, h('rect', { x: 3.5, y: 3.5, width: 7, height: 7, rx: 1.5 }), h('rect', { x: 13.5, y: 3.5, width: 7, height: 7, rx: 1.5 }), h('rect', { x: 3.5, y: 13.5, width: 7, height: 7, rx: 1.5 }), h('rect', { x: 13.5, y: 13.5, width: 7, height: 7, rx: 1.5 }))
       if (name === 'home') return h('svg', common, h('path', { d: 'm3.5 10 8.5-7 8.5 7' }), h('path', { d: 'M5.5 9v11h13V9M9.5 20v-6h5v6' }))
@@ -1877,11 +1883,22 @@ window.__ModuleLoader__.load({
           ? h('img', { className: 'dshWbAvatar', src: avatar, alt: '', loading: 'lazy', onError: () => setFailed(true) })
           : h(MarketIcon, { name: 'author' }),
         h('b', null, name),
-        showVersion && entry.version && h('small', { className: 'dshWbCardVersion' }, `· v${entry.version}`))
+        showVersion && entry.version && h('span', { className: 'dshWbCardVersion' }, `v${entry.version}`))
     }
     function metricValue(...values) { return values.find(value => Number.isSafeInteger(value) && value >= 0) }
+    // The catalog publishes the release date; the card shows the local date of it.
+    function formatUpdatedAt(value) {
+      if (typeof value !== 'string') return ''
+      const timestamp = Date.parse(value)
+      if (!Number.isFinite(timestamp)) return ''
+      const date = new Date(timestamp)
+      const pad = (part) => String(part).padStart(2, '0')
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+    }
     function EntryMeta({ entry, showVersion = true }) {
-      return h('div', { className: 'dshWbMeta', 'aria-label': tr('工作台信息') }, h(AuthorItem, { entry, showVersion }), h(EntryMetrics, { entry }))
+      const updated = formatUpdatedAt(entry.updatedAt)
+      return h('div', { className: 'dshWbMeta', 'aria-label': tr('工作台信息') }, h(AuthorItem, { entry, showVersion }), h(EntryMetrics, { entry }),
+        updated && h('span', { className: 'dshWbMetaItem', title: tr('更新时间') }, h(MarketIcon, { name: 'clock', size: 14 }), h('b', null, updated), h('small', null, tr('最近更新'))))
     }
     function EntryMetrics({ entry }) {
       if (entry.listed !== true) return null
@@ -1898,17 +1915,15 @@ window.__ModuleLoader__.load({
       const title = h('span', { className: 'dshWbTitleText' }, entry.title)
       return href ? h('a', { className: 'dshWbTitleLink', href, target: '_blank', rel: 'noopener noreferrer', title: both(`在 GitHub 上查看${entry.title || ''}`, `View ${entry.title || ''} on GitHub`) }, icon, title) : h('span', { className: 'dshWbTitleLink' }, icon, title)
     }
-    function Preview({ entry, detail = false }) {
+    // A row leads with a small screenshot when the listing has one, and with
+    // the workbench mark otherwise, so every row keeps the same shape and the
+    // list never shows an empty preview area.
+    function CardVisual({ entry, onOpen }) {
       const [screenshots, setFailedScreenshot] = useScreenshots(entry)
       const screenshot = screenshots[0]
-      if (detail) return null
-      if (screenshot) return h('img', { className: 'dshWbCardScreenshot', src: screenshot, alt: both(`${entry.title || tr('工作台')}产品截图`, `${entry.title || tr('工作台')} screenshot`), loading: 'lazy', style: { objectPosition: entry.screenshotPosition || 'center' }, onError: () => setFailedScreenshot(screenshot) })
-      const columns = entry.layout?.businessSide === 'left' ? '1fr 1.8fr' : '1.45fr 1fr'
-      return h('div', { className: 'dshWbPreview', role: 'img', 'aria-label': both(`${entry.title}界面预览（模拟）`, `${entry.title} simulated preview`) },
-        h('div', { className: 'dshWbPreviewBar', 'aria-hidden': true }, h('span', { className: 'dshWbPreviewDot' }), h('span', { className: 'dshWbPreviewDot' }), h('span', { className: 'dshWbPreviewDot' })),
-        h('div', { className: 'dshWbPreviewCanvas', style: { gridTemplateColumns: columns } },
-          h('div', { className: 'dshWbPreviewPane', style: { order: entry.layout?.businessSide === 'left' ? 2 : 1 } }, h('em'), tr('会话'), h('i'), h('i')),
-          h('div', { className: 'dshWbPreviewPane', style: { order: entry.layout?.businessSide === 'left' ? 1 : 2 } }, h('em'), entry.panelTitle || tr('业务区域'), h('i'), h('i'))))
+      if (!screenshot) return h('span', { className: 'dshWbCardTile', 'aria-hidden': true }, h(WorkbenchIcon, { entry, size: 16 }))
+      return h('button', { type: 'button', className: 'dshWbCardThumb', 'aria-label': both(`查看${entry.title}详情`, `View ${entry.title} details`), onClick: onOpen },
+        h('img', { className: 'dshWbCardScreenshot', src: screenshot, alt: '', loading: 'lazy', style: { objectPosition: entry.screenshotPosition || 'center' }, onError: () => setFailedScreenshot(screenshot) }))
     }
     function ScreenshotGallery({ entry }) {
       const [screenshots, failScreenshot] = useScreenshots(entry)
@@ -2120,47 +2135,10 @@ ${ACCEPTANCE_READING}先确认要公开的仓库和内容，不得公开密钥�
         if (!targetWindow.document.execCommand?.('copy')) throw new Error('浏览器未允许复制。')
       } finally { textarea.remove() }
     }
-    const SUBMISSION_STATUS_TEXT = {
-      open: '审核中：PR 已提交，正在等待检查和维护者审核。',
-      draft: '草稿：PR 还是草稿状态，标记为可审核后才会进入审核。',
-      'changes-requested': '需修改：审核者要求修改，请在 GitHub 上查看意见并更新 PR。',
-      merged: '已合并：市场目录更新后，工作台就会出现在工作台市场中。',
-      closed: '已关闭：这个 PR 没有合并。可以在 GitHub 上查看原因。'
-    }
-    const SUBMISSION_STATUS_EN = {
-      open: 'Under review: The PR is waiting for checks and maintainer review.',
-      draft: 'Draft: Mark the PR ready for review to start the review process.',
-      'changes-requested': 'Changes requested: Read the review on GitHub and update the PR.',
-      merged: 'Merged: The workbench will appear after the market catalog updates.',
-      closed: 'Closed: This PR was not merged. Check GitHub for details.'
-    }
-    function SubmissionStatus({ service }) {
-      const [link, setLink] = React.useState('')
-      const [result, setResult] = React.useState(null)
-      const [error, setError] = React.useState('')
-      const [checking, setChecking] = React.useState(false)
-      const check = async (event) => {
-        event.preventDefault()
-        setChecking(true)
-        setError('')
-        setResult(null)
-        try { setResult(await service.readSubmissionStatus(link)) }
-        catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)) }
-        finally { setChecking(false) }
-      }
-      return h('form', { className: 'dshWbStatusForm', onSubmit: check },
-        h('label', null, h('span', null, tr('已经提交了 PR？粘贴链接查看进度')),
-          h('input', { type: 'url', value: link, placeholder: 'https://github.com/dataelement/awesome-dsh-workbench/pull/…', 'aria-label': tr('投稿 PR 链接'), onChange: (event) => setLink(event.target.value) })),
-        h(Button, { type: 'submit', disabled: checking || !link.trim() }, checking ? tr('正在查询…') : tr('查询')),
-        h('div', { role: 'status', 'aria-live': 'polite', className: 'dshWbStatusResult' },
-          error && h('p', { className: 'dshWbMuted' }, both(`无法查询：${error}`, `Could not check: ${error}`)),
-          result && h('p', null, h('strong', null, `#${result.number} ${result.title}`), h('br'), (isEnglish() ? SUBMISSION_STATUS_EN : SUBMISSION_STATUS_TEXT)[result.status] || result.status, ' ',
-            h('a', { href: result.url, target: '_blank', rel: 'noopener noreferrer' }, tr('在 GitHub 查看')))))
-    }
     function sortMarketEntries(entries, sortBy) {
       const valueFor = (entry) => {
         if (sortBy === 'stars') return metricValue(entry.metrics?.githubStars?.value, entry.githubStars)
-        if (sortBy === 'downloads') return metricValue(entry.metrics?.npmDownloads30d?.value, entry.metrics?.githubReleaseDownloads?.value, entry.installations, entry.installCount)
+        if (sortBy === 'downloads') return metricValue(entry.metrics?.npmDownloads30d?.value, entry.metrics?.githubReleaseDownloads?.value, entry.installations, entry.installCount, entry.downloadCount)
         if (sortBy === 'updated') {
           const timestamp = typeof entry.updatedAt === 'string' ? Date.parse(entry.updatedAt) : NaN
           return Number.isFinite(timestamp) ? timestamp : undefined
@@ -2184,7 +2162,7 @@ ${ACCEPTANCE_READING}先确认要公开的仓库和内容，不得公开密钥�
     }
     function Market({ service }) {
       useHostLocale(service)
-      const { state, catalog, categories: marketCategories = [], ready, pending, installing, catalogLoaded, catalogError, catalogRefreshing, checkingUpdates, native, togglingPlugin, removingPlugin, removedWorkbenchIds = [], enterpriseCatalog = [], enterpriseCatalogStatus = 'idle', enterpriseCatalogError = '' } = useWorkbench(service)
+      const { state, catalog, ready, pending, installing, catalogLoaded, catalogError, catalogRefreshing, checkingUpdates, native, togglingPlugin, removingPlugin, removedWorkbenchIds = [], enterpriseCatalog = [], enterpriseCatalogStatus = 'idle', enterpriseCatalogError = '' } = useWorkbench(service)
       const workbenchEnabled = React.useSyncExternalStore(workbenchPreference.subscribe.bind(workbenchPreference), workbenchPreference.getSnapshot.bind(workbenchPreference))
       const enterprise = React.useSyncExternalStore(enterpriseCapability.subscribe.bind(enterpriseCapability), enterpriseCapability.getSnapshot.bind(enterpriseCapability))
       const publicMarket = !enterprise.known || enterprise.allowThirdPartyWorkbenches === true
@@ -2196,15 +2174,23 @@ ${ACCEPTANCE_READING}先确认要公开的仓库和内容，不得公开密钥�
       const [sortBy, setSortBy] = React.useState('stars')
       const [detail, setDetail] = React.useState(null)
       const [removing, setRemoving] = React.useState(null)
-      const [openPrompt, setOpenPrompt] = React.useState(null)
-      const [copyStatus, setCopyStatus] = React.useState(null)
-      const [submitCategory, setSubmitCategory] = React.useState('')
-      const [categoryIdea, setCategoryIdea] = React.useState('')
       const [replacing, setReplacing] = React.useState(null)
       const PAGE_SIZE = 24
       const [visibleCount, setVisibleCount] = React.useState(PAGE_SIZE)
+      const panelRef = React.useRef(null)
       if (typeof React.useEffect === 'function') {
         React.useEffect(() => { setVisibleCount(PAGE_SIZE) }, [tab, search, category, sortBy])
+      }
+      // The header row and the rows share one column layout, so the action
+      // column has to be as wide in both. The widest action cell sets it.
+      if (typeof React.useLayoutEffect === 'function') {
+        React.useLayoutEffect(() => {
+          const panel = panelRef.current
+          if (!panel) return
+          let widest = 0
+          for (const cell of panel.querySelectorAll('.dshWbCardActions')) widest = Math.max(widest, cell.getBoundingClientRect().width)
+          panel.style.setProperty('--dsh-wb-actions-width', `${Math.ceil(widest)}px`)
+        })
       }
       const installMarket = (entry) => {
         const bundle = service.native.bundles[service.pluginFor(entry)]
@@ -2217,9 +2203,6 @@ ${ACCEPTANCE_READING}先确认要公开的仓库和内容，不得公开密钥�
       }
       if (!workbenchEnabled) return h('section', { className: 'dshWb dshWbMarket', 'aria-label': tr('工作台市场') },
         h('div', { className: 'dshWbDisabledHint' }, h('h1', null, tr('工作台功能已关闭')), null))
-      const developmentPrompt = developmentWorkbenchAgentPrompt()
-      const chosenCategory = marketCategories.find((item) => item.id === submitCategory)
-      const submissionPrompt = submissionWorkbenchAgentPrompt({ category: chosenCategory, suggestion: categoryIdea })
       const disabled = !ready || pending > 0 || service.blocked
       const added = state.added
       const favorites = state.favorites || []
@@ -2235,11 +2218,30 @@ ${ACCEPTANCE_READING}先确认要公开的仓库和内容，不得公开密钥�
           .map((id) => localizedCatalog.find((entry) => entry.id === id) || unavailableEntry(id)),
         ...localizedCatalog.filter((entry) => entry.installed && !added.includes(entry.id))
       ]
-      const enterpriseEntries = enterpriseCatalog.map((item) => ({
-        id: item.id, catalogId: item.id, title: item.displayName, description: item.description || '', enterprise: true, listed: false, local: false,
-        packageName: item.packageName, identityKind: item.identityKind, workbenchKey: item.workbenchKey, legacyId: item.legacyId,
-        version: item.currentVersion?.version, category: item.identityKind === 'legacy' ? '旧格式' : '企业', author: item.packageName
-      }))
+      const enterpriseEntries = enterpriseCatalog.map((item) => {
+        // The installed list names a workbench by the entry this device holds
+        // for it, so the enterprise market shows the same name and description.
+        const identity = service.localIdentityFor(item)
+        const local = identity ? catalog.find(entry => entry.id === identity) : null
+        const display = local ? service.installedEntry(local) : null
+        return {
+          id: item.id, catalogId: item.id, title: display?.title || item.displayName, description: display?.description || item.description || '',
+          enterprise: true, listed: false, local: false,
+          packageName: item.packageName, identityKind: item.identityKind, workbenchKey: item.workbenchKey, legacyId: item.legacyId,
+          version: item.currentVersion?.version, listedVersion: item.currentVersion?.version, updatedAt: item.updatedAt,
+          downloadCount: item.downloadCount,
+          category: item.identityKind === 'legacy' ? '旧格式' : '企业', author: display?.author || item.packageName
+        }
+      })
+      // The installed list names a workbench by the entry this device holds
+      // for it, so the enterprise market and the installed list show the same
+      // update time and download count for the same workbench.
+      const enterpriseMeta = new Map()
+      for (const item of enterpriseCatalog) {
+        const identity = service.localIdentityFor(item)
+        if (!identity) continue
+        enterpriseMeta.set(identity, { updatedAt: item.updatedAt, downloadCount: item.downloadCount })
+      }
       const allEntries = visibleTab === 'mine'
         ? installedEntries
         : visibleTab === 'favorites'
@@ -2268,20 +2270,13 @@ ${ACCEPTANCE_READING}先确认要公开的仓库和内容，不得公开密钥�
         selectCollection(values[next])
         requestAnimationFrame(() => document.getElementById(`dsh-workbench-${values[next]}-tab`)?.focus())
       }
-      const copyPrompt = async (text) => {
-        try { await copySubmissionPrompt(text); setCopyStatus({ id: `${Date.now()}-${Math.random()}`, text: tr('已复制'), tone: 'success' }) }
-        catch { setCopyStatus({ id: `${Date.now()}-${Math.random()}`, text: tr('复制失败，请展开指令手动复制。') }) }
-      }
       return h('section', { className: `dshWb dshWbMarket${detail != null || removing != null ? ' dshWbMarketModalOpen' : ''}`, 'aria-label': tr('工作台市场') },
         h('header', { className: 'dshWbMarketHeader', 'data-window-drag': true },
           h('div', { className: 'dshWbMarketHeaderText' },
-            h('h1', null, tab === 'submit' ? tr('制作属于你的工作台') : tr('工作台')),
-            h('p', { className: 'dshWbMuted' }, tab === 'submit' ? tr('遵循规范开发、安装并验证，也可以准备材料提交到工作台市场。') : tr('有序组织专属界面、会话与资料')), tab !== 'submit' && h('label', { className: 'dshWbSearch' }, h(MarketIcon, { name: 'search' }), h('input', { type: 'search', placeholder: tr('搜索名称、作者或分类'), 'aria-label': tr('搜索工作台'), value: search, onChange: (event) => { setSearch(event.target.value); setVisibleCount(PAGE_SIZE) } }))),
-          h('div', { className: 'dshWbMarketHeaderActions' },
-            !publicMarket && h(Button, { className: 'dshWbBtn', onClick: () => { void globalThis.dshDesktop?.installLocalWorkbench?.() } }, '安装本地工作台'),
-            h(Button, { primary: tab !== 'submit', className: `dshWbBtn${tab !== 'submit' ? ' dshWbPrimary' : ''} dshWbCreate`, onClick: () => { setTab(tab === 'submit' ? (publicMarket ? 'market' : 'mine') : 'submit'); setDetail(null); setCopyStatus(null) } }, h(MarketIcon, { name: tab === 'submit' ? 'search' : 'plus' }), tab === 'submit' ? (publicMarket ? tr('返回工作台市场') : tr('返回已安装')) : tr('制作我的工作台')))),
+            h('h1', null, tr('工作台')),
+            h('p', { className: 'dshWbMuted' }, tr('有序组织专属界面、会话与资料')), h('label', { className: 'dshWbSearch' }, h(MarketIcon, { name: 'search' }), h('input', { type: 'search', placeholder: tr('搜索名称、作者或分类'), 'aria-label': tr('搜索工作台'), value: search, onChange: (event) => { setSearch(event.target.value); setVisibleCount(PAGE_SIZE) } })))),
         h(Notice, { service, showCatalogStatus: true }),
-        tab !== 'submit' && h('div', { className: 'dshWbToolbar' },
+        h('div', { className: 'dshWbToolbar' },
           h('div', { className: 'dshWbTabs' }, h('div', { role: 'tablist', 'aria-label': tr('工作台集合') },
             (publicMarket || enterpriseAsMarket) && h(Button, { id: 'dsh-workbench-market-tab', role: 'tab', tabIndex: visibleTab === 'market' ? 0 : -1, 'aria-selected': visibleTab === 'market', 'aria-controls': 'dsh-workbench-market-panel', onKeyDown: navigateCollections, onClick: () => selectCollection('market') }, tr('工作台市场')),
             publicMarket && h(Button, { id: 'dsh-workbench-favorites-tab', role: 'tab', tabIndex: visibleTab === 'favorites' ? 0 : -1, 'aria-selected': visibleTab === 'favorites', 'aria-controls': 'dsh-workbench-favorites-panel', onKeyDown: navigateCollections, onClick: () => selectCollection('favorites') }, `${tr('我的收藏')} (${favorites.length})`),
@@ -2295,40 +2290,16 @@ ${ACCEPTANCE_READING}先确认要公开的仓库和内容，不得公开密钥�
               h('option', { value: 'downloads' }, tr('下载量')),
               h('option', { value: 'updated' }, tr('更新时间')),
               h('option', { value: 'name' }, tr('名称')))))),
-        tab === 'submit' && h('section', { id: 'dsh-workbench-submit-panel', className: 'dshWbSubmit', 'aria-label': tr('制作我的工作台'), tabIndex: 0 },
-          h('div', { className: 'dshWbSteps', 'aria-label': tr('工作台制作步骤') },
-            h('div', { className: 'dshWbStep' },
-              h('span', { className: 'dshWbStepNum' }, '1'),
-              h('strong', null, tr('把开发指令交给 Agent')),
-              h('p', null, both('复制指令给你的 Agent。若你还没说明要做什么，它会先确认业务场景、目标用户和核心流程，得到答复后再按', 'Copy the instructions to your agent. If you have not described the workbench yet, it will ask about the business scenario, target users, and core workflow before following the '), h('a', { href: developmentPageUrl(), target: '_blank', rel: 'noopener noreferrer' }, tr('工作台开发规范')), both('开发。只在本机使用，不需要上传代码。', '. For local use, no code upload is needed.')),
-              h('div', { className: 'dshWbStepActions' },
-                h(Button, { primary: true, onClick: () => copyPrompt(developmentPrompt) }, tr('复制开发指令')),
-                h('button', { type: 'button', className: 'dshWbStepLink', onClick: () => setOpenPrompt(openPrompt === 'development' ? null : 'development') }, openPrompt === 'development' ? tr('收起指令') : tr('查看指令'))),
-              openPrompt === 'development' && h('textarea', { className: 'dshWbPrompt', readOnly: true, value: developmentPrompt, 'aria-label': tr('开发工作台给 Agent 的指令'), onFocus: (event) => event.currentTarget.select() })),
-            h('div', { className: 'dshWbStep' },
-              h('span', { className: 'dshWbStepNum' }, '2'),
-              h('strong', null, tr('装到本机，自测确认能用')),
-              h('p', null, both('需求确认并完成开发后，Agent 会把工作台装到这台 Desktop，并按开发规范的本地自测清单检查。尚未上架的版本会以「本地」标识出现在「已安装」中，添加后也会出现在顶部快捷栏。自己用的话，到这一步就完成了。', 'Once requirements and development are complete, your agent installs the workbench on this Desktop and runs the local checks. Unlisted versions appear as “Local” in Installed and can be added to the top switcher. For personal use, you can stop here.'))),
-            h('div', { className: 'dshWbStep' },
-              h('span', { className: 'dshWbStepNum' }, '3'),
-              h('strong', null, tr('想上架，再按验收规范提交')),
-              h('p', null, both('按', 'Follow the '), h('a', { href: acceptancePageUrl(), target: '_blank', rel: 'noopener noreferrer' }, tr('工作台市场验收规范')), both('，把代码上传到你自己的 GitHub 仓库，准备简介和截图，再向', ', upload your code to your GitHub repository, prepare a description and screenshots, then open a listing PR in the '), h('a', { href: WORKBENCH_MARKET_REPO, target: '_blank', rel: 'noopener noreferrer' }, tr('工作台市场仓库')), both('提交收录 PR。把投稿指令复制给 Agent 即可。', '. Copy the submission instructions to your agent.')),
-              marketCategories.length > 0 && h('div', { className: 'dshWbSubmitCategory' },
-                h('label', null, h('span', null, tr('上架分类')),
-                  h('select', { value: submitCategory, onChange: (event) => setSubmitCategory(event.target.value), 'aria-label': tr('上架分类') },
-                    h('option', { value: '' }, tr('让 Agent 按规范选择')),
-                    marketCategories.map((item) => h('option', { key: item.id, value: item.id }, isEnglish() ? item.names?.en || item.name : item.name)))),
-                submitCategory === 'other' && h('label', null, h('span', null, tr('想要的新分类（可选）')),
-                  h('input', { type: 'text', maxLength: 20, value: categoryIdea, placeholder: tr('例如：法务合规'), onChange: (event) => setCategoryIdea(event.target.value), 'aria-label': tr('想要的新分类') }))),
-              h('div', { className: 'dshWbStepActions' },
-                h(Button, { primary: true, onClick: () => copyPrompt(submissionPrompt) }, tr('复制投稿指令')),
-                h('button', { type: 'button', className: 'dshWbStepLink', onClick: () => setOpenPrompt(openPrompt === 'submission' ? null : 'submission') }, openPrompt === 'submission' ? tr('收起指令') : tr('查看指令'))),
-              openPrompt === 'submission' && h('textarea', { className: 'dshWbPrompt', readOnly: true, value: submissionPrompt, 'aria-label': tr('投稿工作台给 Agent 的指令'), onFocus: (event) => event.currentTarget.select() }),
-              h(SubmissionStatus, { service }))),
-          h('p', { className: 'dshWbMuted dshWbSubmitOutcome' }, tr('提交 PR 就是进入审核，进度以 GitHub 上的 PR 为准，本机不保存投稿状态。PR 合并、市场目录更新后，工作台就会出现在工作台市场中。')),
-          copyStatus && h(Toast, { key: copyStatus.id, text: copyStatus.text, tone: copyStatus.tone, holdMs: 2000, onDone: () => setCopyStatus((current) => current?.id === copyStatus.id ? null : current) })),
-        tab !== 'submit' && h('section', { id: `dsh-workbench-${tab}-panel`, role: 'tabpanel', 'aria-labelledby': `dsh-workbench-${tab}-tab`, tabIndex: 0 },
-          h('div', { className: 'dshWbGrid', 'data-tab': tab }, displayedEntries.map((entry) => {
+        h('section', { id: `dsh-workbench-${tab}-panel`, role: 'tabpanel', 'aria-labelledby': `dsh-workbench-${tab}-tab`, tabIndex: 0, ref: panelRef },
+          h('div', { className: 'dshWbListHead', 'aria-hidden': true },
+            h('span', { className: 'dshWbColLead' }),
+            h('span', { className: 'dshWbColName' }, tr('名称')),
+            h('span', { className: 'dshWbColVersion' }, tr('版本')),
+            h('span', { className: 'dshWbColUpdated' }, tr('更新时间')),
+            h('span', { className: 'dshWbColDetail' }, tr('详情')),
+            h('span', { className: 'dshWbColDownloads' }, tr('下载量')),
+            h('span', { className: 'dshWbColActions' })),
+          h('div', { className: 'dshWbList', 'data-tab': tab }, displayedEntries.map((entry) => {
             const catalogId = entry.catalogId || entry.id
             const isFavorite = favorites.includes(catalogId)
             const pluginName = service.pluginFor(entry)
@@ -2346,14 +2317,23 @@ ${ACCEPTANCE_READING}先确认要公开的仓库和内容，不得公开密钥�
             // Native inventory describes the package actually on disk. The market
             // record survives a stopped provider; the listing is for uninstalled cards.
             const installedVersion = service.installedVersionFor(entry)
-            const marketVersion = entry.listed && (entry.listedVersion || entry.version)
+            const marketVersion = (entry.listed || entry.enterprise) && (entry.listedVersion || entry.version)
             const deviceVersionText = typeof installedVersion === 'string' && installedVersion.trim()
             const marketVersionText = typeof marketVersion === 'string' && marketVersion.trim()
-            const cardVersion = tab === 'mine' ? deviceVersionText : marketVersionText
+            // The market tab shows the listed release, and the installed one when
+            // the workbench is only known from this device.
+            const cardVersion = tab === 'mine' ? deviceVersionText : (marketVersionText || deviceVersionText)
             const bothVersions = installed && deviceVersionText && marketVersionText && deviceVersionText !== marketVersionText
-            const versionText = bothVersions
-              ? `${tr('本机')} v${deviceVersionText} · ${tr('市场')} v${marketVersionText}`
-              : cardVersion && `v${cardVersion}`
+            // The row states the plugin version it offers, plus the version of
+            // the other side when the installed one differs from the market release.
+            const cardVersionText = cardVersion && cardVersion.trim()
+            const otherVersionText = bothVersions
+              ? `${tab === 'mine' ? tr('市场') : tr('本机')} v${tab === 'mine' ? marketVersionText : deviceVersionText}`
+              : ''
+            const updatedText = formatUpdatedAt(entry.updatedAt || enterpriseMeta.get(entry.id)?.updatedAt)
+            const downloads = entry.listed === true
+              ? metricValue(entry.metrics?.npmDownloads30d?.value, entry.metrics?.githubReleaseDownloads?.value, entry.installations, entry.installCount)
+              : entry.enterprise ? entry.downloadCount : enterpriseMeta.get(entry.id)?.downloadCount
             const updateAvailable = installed && service.updateAvailableFor(entry)
             const awaitingRestart = installed && service.pendingRestart.has(catalogId)
             const updating = installed && installing === catalogId
@@ -2366,43 +2346,57 @@ ${ACCEPTANCE_READING}先确认要公开的仓库和内容，不得公开密钥�
             const updateLabel = awaitingRestart ? tr('重启后生效') : updating ? tr('更新中…') : tr('更新')
             const updateTitle = awaitingRestart ? both(`${entry.title}安装完成，重启 Harness 后生效`, `${entry.title} installed. Restart Harness to apply.`) : updating ? both(`正在更新${entry.title}`, `Updating ${entry.title}`) : both(`${updateLabel}${entry.title}至 v${entry.listedVersion}`, `Update ${entry.title} to v${entry.listedVersion}`)
             return h('article', { key: catalogId, className: 'dshWbCard' },
-              h('div', { className: 'dshWbMedia' }, h('button', { type: 'button', className: 'dshWbMediaOpen', 'aria-describedby': `dsh-wb-preview-tooltip-${catalogId}`, 'aria-label': both(`查看${entry.title}详情`, `View ${entry.title} details`), onClick: () => { setDetail(catalogId); if (entry.enterprise) service.run(service.openEnterpriseDetail(catalogId)) } }, h(Preview, { entry }), h('span', { className: 'dshWbMediaZoom', 'aria-hidden': true }, h(MarketIcon, { name: 'zoom', size: 18 }))), h('span', { id: `dsh-wb-preview-tooltip-${catalogId}`, className: 'dshWbControlTooltip', role: 'tooltip' }, tr('查看详情'))),
-              h('div', { className: 'dshWbCardBody' },
-                h('div', { className: 'dshWbCardTitle' }, h('h2', null, h(EntryTitle, { entry })), tab === 'mine' && service.isLocalEntry(entry) && h('span', { className: 'dshWbCategory' }, tr('本地')), tab === 'mine' && h('span', { className: 'dshWbControlHint dshWbSwitchHint' }, h('button', { type: 'button', className: 'dshWbRunSwitch', role: 'switch', 'aria-checked': activation === 'on', 'aria-label': both(`${entry.title}运行状态`, `${entry.title} running state`), 'aria-describedby': `dsh-wb-switch-tooltip-${catalogId}`, disabled: disabled || !!togglingPlugin || !hasNativeControl || activation === 'unknown', onClick: () => service.run(service.setPluginEnabled(pluginName, activation !== 'on')) }), h('span', { id: `dsh-wb-switch-tooltip-${catalogId}`, className: 'dshWbControlTooltip', role: 'tooltip' }, activation === 'unknown' ? tr('原生插件状态暂不可用') : activation === 'on' ? tr('停用') : tr('启用')))),
-                h('div', { className: 'dshWbAuthorRow' }, h(AuthorItem, { entry, showVersion: false }), versionText && h('span', { className: 'dshWbCardVersion' }, versionText)),
-                h('div', { className: 'dshWbDescriptionHint' }, h('p', { className: 'dshWbMuted dshWbCardDescription' }, entry.description || tr('这个工作台暂时还没有填写介绍。'))),
-                h('div', { className: 'dshWbActions' },
-                  h('div', { className: 'dshWbCardVersionActions' },
-                    h(EntryMetrics, { entry }),
-                    showUpdate && h('button', { type: 'button', className: 'dshWbUpdate', title: updateTitle, 'aria-label': updateTitle, 'aria-busy': updating, disabled: disabled || !!installing || awaitingRestart, onClick: () => installMarket(entry) }, h(MarketIcon, { name: 'refresh', size: 14 }), h('span', { className: 'dshWbUpdateText' }, updateLabel)),
-                    installedFailure && FailureHint({ id: catalogId, kind: entry.failureKind, detail: entry.loadFailure }),
-                    canRetryInstalled && h('button', { type: 'button', className: 'dshWbRetry', title: updating ? both(`正在重试安装${entry.title}`, `Retrying installation of ${entry.title}`) : both(`重试安装${entry.title}`, `Retry installing ${entry.title}`), 'aria-label': updating ? both(`正在重试安装${entry.title}`, `Retrying installation of ${entry.title}`) : both(`重试安装${entry.title}`, `Retry installing ${entry.title}`), 'aria-busy': updating, disabled: disabled || !!installing, onClick: () => installMarket(entry) }, h(MarketIcon, { name: 'refresh', size: 17 }))),
-                  h('div', { className: 'dshWbCardControls' },
-                  entry.listed === true && entry.repository && h('span', { className: 'dshWbControlHint' }, h('a', { className: 'dshWbRoundButton', href: entry.repository, target: '_blank', rel: 'noopener noreferrer', 'aria-describedby': `dsh-wb-github-tooltip-${catalogId}`, 'aria-label': both(`在 GitHub 查看${entry.title}`, `View ${entry.title} on GitHub`) }, h(MarketIcon, { name: 'github', size: 16 })), h('span', { id: `dsh-wb-github-tooltip-${catalogId}`, className: 'dshWbControlTooltip', role: 'tooltip' }, tr('查看 GitHub'))),
-                  (entry.listed === true || isFavorite) && h('span', { className: 'dshWbControlHint' }, h('button', { type: 'button', className: 'dshWbFavorite', 'aria-describedby': `dsh-wb-favorite-tooltip-${catalogId}`, 'aria-label': isFavorite ? both(`取消收藏${entry.title}`, `Remove ${entry.title} from favorites`) : both(`收藏${entry.title}`, `Add ${entry.title} to favorites`), 'aria-pressed': isFavorite, disabled: disabled, onClick: () => service.run(service.toggleFavorite(catalogId)) }, h(MarketIcon, { name: 'bookmark', size: 17 })), h('span', { id: `dsh-wb-favorite-tooltip-${catalogId}`, className: 'dshWbControlTooltip', role: 'tooltip' }, isFavorite ? tr(entry.listed === true ? '已收藏' : '取消收藏') : both('收藏', 'Favorite'))),
-                  tab === 'mine' && !canUninstall && h('span', { className: 'dshWbFailureHint dshWbRemovalHint' },
-                    h('span', { className: 'dshWbFailureIcon', tabIndex: 0, 'aria-label': tr(localRemoval?.reason) || tr('原生插件状态未知或不可卸载'), 'aria-describedby': `dsh-wb-uninstall-reason-${catalogId}` }, h(MarketIcon, { name: 'failure', size: 17 })),
-                    h('span', { id: `dsh-wb-uninstall-reason-${catalogId}`, className: 'dshWbFailureTooltip', role: 'tooltip', tabIndex: 0 }, tr(localRemoval?.reason) || tr('原生插件状态未知或不可卸载'))),
-                  entry.loadFailure && !installed && !updating
-                    ? h(React.Fragment, null,
-                      FailureHint({ id: catalogId, kind: entry.failureKind, detail: entry.loadFailure }),
-                      !entry.unavailable && h('button', { type: 'button', className: 'dshWbRetry', title: installing === catalogId ? both(`正在重试安装${entry.title}`, `Retrying installation of ${entry.title}`) : entry.listed && entry.distribution ? tr('重试安装') : tr('重新加载'), 'aria-label': installing === catalogId ? both(`正在重试安装${entry.title}`, `Retrying installation of ${entry.title}`) : both(`${entry.listed && entry.distribution ? tr('重试安装') : tr('重新加载')}${entry.title}`, `${entry.listed && entry.distribution ? tr('重试安装') : tr('重新加载')} ${entry.title}`), 'aria-busy': installing === catalogId, disabled: disabled || !!installing, onClick: () => entry.listed && entry.distribution ? installMarket(entry) : service.run(service.load()) }, h(MarketIcon, { name: 'refresh', size: 17 })),
-                      entry.failureKind === 'install' && !added.includes(entry.id) && !service.installs[catalogId] && h('button', { type: 'button', className: 'dshWbRetry', title: tr('清除失败提示'), 'aria-label': tr('清除失败提示'), onClick: () => service.clearInstallFailure(catalogId) }, h('span', { 'aria-hidden': true }, '×')))
-                    : tab === 'mine'
-                    ? h('button', { type: 'button', className: !entry.listed ? 'dshWbUninstall dshWbLocalUninstall' : 'dshWbUninstall', title: canUninstall ? both(`${removalLabel}${entry.title}`, `${removalLabel} ${entry.title}`) : tr(localRemoval?.reason) || tr('原生插件状态未知或不可卸载'), 'aria-label': both(`${removalLabel}${entry.title}`, `${removalLabel} ${entry.title}`), 'aria-describedby': !canUninstall ? `dsh-wb-uninstall-reason-${catalogId}` : undefined, disabled: disabled || !!removingPlugin || !canUninstall, onClick: () => setRemoving(entry.id) }, removalLabel)
-                    : installed
-                      ? h('span', { className: 'dshWbInstalled', role: 'status' }, tr('已安装'))
-                      : entry.enterprise
-                      ? enterpriseRestart
-                        ? h('span', { className: 'dshWbInstalled', role: 'status' }, enterpriseText(service.ctx, 'restart'))
-                        : enterpriseInstalled
-                          ? h('span', { className: 'dshWbInstalled', role: 'status' }, enterpriseText(service.ctx, 'installed'))
-                          : h(React.Fragment, null,
-                            h(Button, { onClick: () => { setDetail(catalogId); service.run(service.openEnterpriseDetail(catalogId)) } }, enterpriseText(service.ctx, 'detail')),
-                            h(Button, { primary: true, disabled: disabled || !!installing, onClick: () => service.run(service.installEnterpriseWorkbench(catalogId)) }, installing === catalogId ? enterpriseText(service.ctx, 'installing') : enterpriseText(service.ctx, 'install')))
-                      : entry.distribution
-                        ? h(Button, { primary: true, disabled: disabled || !!installing, onClick: () => installMarket(entry) }, installing === catalogId ? tr('正在安装…') : tr('安装'))
-                        : entry.listed === true && entry.repository && h('a', { className: 'dshWbBtn dshWbPrimary', href: entry.repository, target: '_blank', rel: 'noopener noreferrer' }, tr('查看安装说明'))))))
+              h('div', { className: 'dshWbCardLead' }, h(CardVisual, { entry, onOpen: () => { setDetail(catalogId); if (entry.enterprise) service.run(service.openEnterpriseDetail(catalogId)) } })),
+              h('div', { className: 'dshWbCardName' },
+                h('div', { className: 'dshWbCardTitle' },
+                  h('h2', null, h(EntryTitle, { entry })),
+                  tab === 'mine' && service.isLocalEntry(entry) && h('span', { className: 'dshWbCategory' }, tr('本地'))),
+                h('div', { className: 'dshWbCardSummary' },
+                  h(AuthorItem, { entry, showVersion: false }),
+                  h('span', { className: 'dshWbCardDivider', 'aria-hidden': true }),
+                  h('p', { className: 'dshWbMuted dshWbCardDescription' }, entry.description || tr('这个工作台暂时还没有填写介绍。')))),
+              h('div', { className: 'dshWbCardCell dshWbColVersion' },
+                cardVersionText && h('span', { className: 'dshWbCardVersion', title: tr('插件版本') }, `v${cardVersionText}`),
+                otherVersionText && h('span', { className: 'dshWbCardVersion', title: tr('插件版本') }, otherVersionText),
+                !cardVersionText && !otherVersionText && h('span', { className: 'dshWbCardEmpty' }, '—')),
+              h('div', { className: 'dshWbCardCell dshWbColUpdated' },
+                updatedText && h('span', { className: 'dshWbCardValue' }, updatedText),
+                !updatedText && h('span', { className: 'dshWbCardEmpty' }, '—')),
+              h('div', { className: 'dshWbCardCell dshWbColDetail' },
+                h('span', { className: 'dshWbControlHint' }, h('button', { type: 'button', className: 'dshWbRoundButton', 'aria-describedby': `dsh-wb-detail-tooltip-${catalogId}`, 'aria-label': both(`查看${entry.title}详情`, `View ${entry.title} details`), onClick: () => { setDetail(catalogId); if (entry.enterprise) service.run(service.openEnterpriseDetail(catalogId)) } }, h(MarketIcon, { name: 'zoom', size: 16 })), h('span', { id: `dsh-wb-detail-tooltip-${catalogId}`, className: 'dshWbControlTooltip', role: 'tooltip' }, tr('查看详情')))),
+              h('div', { className: 'dshWbCardCell dshWbColDownloads' },
+                downloads !== undefined && h('span', { className: 'dshWbCardValue' }, compactCount(downloads)),
+                downloads === undefined && h('span', { className: 'dshWbCardEmpty', title: tr('该目录未提供下载量') }, '—')),
+              h('div', { className: 'dshWbCardActions' },
+                entry.listed === true && entry.repository && h('span', { className: 'dshWbControlHint' }, h('a', { className: 'dshWbRoundButton', href: entry.repository, target: '_blank', rel: 'noopener noreferrer', 'aria-describedby': `dsh-wb-github-tooltip-${catalogId}`, 'aria-label': both(`在 GitHub 查看${entry.title}`, `View ${entry.title} on GitHub`) }, h(MarketIcon, { name: 'github', size: 16 })), h('span', { id: `dsh-wb-github-tooltip-${catalogId}`, className: 'dshWbControlTooltip', role: 'tooltip' }, tr('查看 GitHub'))),
+                (entry.listed === true || isFavorite) && h('span', { className: 'dshWbControlHint' }, h('button', { type: 'button', className: 'dshWbFavorite', 'aria-describedby': `dsh-wb-favorite-tooltip-${catalogId}`, 'aria-label': isFavorite ? both(`取消收藏${entry.title}`, `Remove ${entry.title} from favorites`) : both(`收藏${entry.title}`, `Add ${entry.title} to favorites`), 'aria-pressed': isFavorite, disabled: disabled, onClick: () => service.run(service.toggleFavorite(catalogId)) }, h(MarketIcon, { name: 'bookmark', size: 17 })), h('span', { id: `dsh-wb-favorite-tooltip-${catalogId}`, className: 'dshWbControlTooltip', role: 'tooltip' }, isFavorite ? tr(entry.listed === true ? '已收藏' : '取消收藏') : both('收藏', 'Favorite'))),
+                tab === 'mine' && h('span', { className: 'dshWbControlHint dshWbSwitchHint' }, h('button', { type: 'button', className: 'dshWbRunSwitch', role: 'switch', 'aria-checked': activation === 'on', 'aria-label': both(`${entry.title}运行状态`, `${entry.title} running state`), 'aria-describedby': `dsh-wb-switch-tooltip-${catalogId}`, disabled: disabled || !!togglingPlugin || !hasNativeControl || activation === 'unknown', onClick: () => service.run(service.setPluginEnabled(pluginName, activation !== 'on')) }), h('span', { id: `dsh-wb-switch-tooltip-${catalogId}`, className: 'dshWbControlTooltip', role: 'tooltip' }, activation === 'unknown' ? tr('原生插件状态暂不可用') : activation === 'on' ? tr('停用') : tr('启用'))),
+                tab === 'mine' && !canUninstall && h('span', { className: 'dshWbFailureHint dshWbRemovalHint' },
+                  h('span', { className: 'dshWbFailureIcon', tabIndex: 0, 'aria-label': tr(localRemoval?.reason) || tr('原生插件状态未知或不可卸载'), 'aria-describedby': `dsh-wb-uninstall-reason-${catalogId}` }, h(MarketIcon, { name: 'failure', size: 17 })),
+                  h('span', { id: `dsh-wb-uninstall-reason-${catalogId}`, className: 'dshWbFailureTooltip', role: 'tooltip', tabIndex: 0 }, tr(localRemoval?.reason) || tr('原生插件状态未知或不可卸载'))),
+                showUpdate && h('button', { type: 'button', className: 'dshWbUpdate', title: updateTitle, 'aria-label': updateTitle, 'aria-busy': updating, disabled: disabled || !!installing || awaitingRestart, onClick: () => installMarket(entry) }, h(MarketIcon, { name: 'refresh', size: 14 }), h('span', { className: 'dshWbUpdateText' }, updateLabel)),
+                installedFailure && FailureHint({ id: catalogId, kind: entry.failureKind, detail: entry.loadFailure }),
+                canRetryInstalled && h('button', { type: 'button', className: 'dshWbRetry', title: updating ? both(`正在尝试安装${entry.title}`, `Retrying installation of ${entry.title}`) : both(`重试安装${entry.title}`, `Retry installing ${entry.title}`), 'aria-label': updating ? both(`正在尝试安装${entry.title}`, `Retrying installation of ${entry.title}`) : both(`重试安装${entry.title}`, `Retry installing ${entry.title}`), 'aria-busy': updating, disabled: disabled || !!installing, onClick: () => installMarket(entry) }, h(MarketIcon, { name: 'refresh', size: 17 })),
+                entry.loadFailure && !installed && !updating
+                  ? h(React.Fragment, null,
+                    FailureHint({ id: catalogId, kind: entry.failureKind, detail: entry.loadFailure }),
+                    !entry.unavailable && h('button', { type: 'button', className: 'dshWbRetry', title: installing === catalogId ? both(`正在重试安装${entry.title}`, `Retrying installation of ${entry.title}`) : entry.listed && entry.distribution ? tr('重试安装') : tr('重新加载'), 'aria-label': installing === catalogId ? both(`正在重试安装${entry.title}`, `Retrying installation of ${entry.title}`) : both(`${entry.listed && entry.distribution ? tr('重试安装') : tr('重新加载')}${entry.title}`, `${entry.listed && entry.distribution ? tr('重试安装') : tr('重新加载')} ${entry.title}`), 'aria-busy': installing === catalogId, disabled: disabled || !!installing, onClick: () => entry.listed && entry.distribution ? installMarket(entry) : service.run(service.load()) }, h(MarketIcon, { name: 'refresh', size: 17 })),
+                    entry.failureKind === 'install' && !added.includes(entry.id) && !service.installs[catalogId] && h('button', { type: 'button', className: 'dshWbRetry', title: tr('清除失败提示'), 'aria-label': tr('清除失败提示'), onClick: () => service.clearInstallFailure(catalogId) }, h('span', { 'aria-hidden': true }, '×')))
+                  : tab === 'mine'
+                  ? h('button', { type: 'button', className: !entry.listed ? 'dshWbUninstall dshWbLocalUninstall' : 'dshWbUninstall', title: canUninstall ? both(`${removalLabel}${entry.title}`, `${removalLabel} ${entry.title}`) : tr(localRemoval?.reason) || tr('原生插件状态未知或不可卸载'), 'aria-label': both(`${removalLabel}${entry.title}`, `${removalLabel} ${entry.title}`), 'aria-describedby': !canUninstall ? `dsh-wb-uninstall-reason-${catalogId}` : undefined, disabled: disabled || !!removingPlugin || !canUninstall, onClick: () => setRemoving(entry.id) }, removalLabel)
+                  : installed
+                    ? h('span', { className: 'dshWbInstalled', role: 'status' }, tr('已安装'))
+                    : entry.enterprise
+                    ? enterpriseRestart
+                      ? h('span', { className: 'dshWbInstalled', role: 'status' }, enterpriseText(service.ctx, 'restart'))
+                      : enterpriseInstalled
+                        ? h('span', { className: 'dshWbInstalled', role: 'status' }, enterpriseText(service.ctx, 'installed'))
+                        : h(React.Fragment, null,
+                          h(Button, { onClick: () => { setDetail(catalogId); service.run(service.openEnterpriseDetail(catalogId)) } }, enterpriseText(service.ctx, 'detail')),
+                          h(Button, { primary: true, disabled: disabled || !!installing, onClick: () => service.run(service.installEnterpriseWorkbench(catalogId)) }, installing === catalogId ? enterpriseText(service.ctx, 'installing') : enterpriseText(service.ctx, 'install')))
+                    : entry.distribution
+                      ? h(Button, { primary: true, disabled: disabled || !!installing, onClick: () => installMarket(entry) }, installing === catalogId ? tr('正在安装…') : tr('安装'))
+                      : entry.listed === true && entry.repository && h('a', { className: 'dshWbBtn dshWbPrimary', href: entry.repository, target: '_blank', rel: 'noopener noreferrer' }, tr('查看安装说明'))))
           }), entries.length === 0 && (tab !== 'market' || (ready && !catalogRefreshing) || catalogLoaded) && h('div', { className: 'dshWbEmpty' }, h('div', null,
             h('strong', null, showingEnterprise && !search ? (enterpriseCatalogStatus === 'unavailable' ? enterpriseText(service.ctx, 'unavailable') : enterpriseCatalogStatus === 'error' ? enterpriseText(service.ctx, 'failed') : (enterpriseCatalogStatus === 'loading' || enterpriseCatalogStatus === 'idle') ? enterpriseText(service.ctx, 'loading') : enterpriseText(service.ctx, 'empty')) : tab === 'market' && !catalogLoaded && catalogError ? tr('市场目录暂不可用') : tab === 'favorites' && !search ? tr('还没有收藏工作台') : tab === 'mine' && !search ? tr('还没有安装工作台') : tr('没有找到匹配的工作台')),
             h('p', { className: 'dshWbMuted' }, tab === 'market' && !catalogLoaded && catalogError ? tr('请重试读取目录，或使用已安装的工作台。') : tab === 'favorites' && !search ? tr('把鼠标移到市场卡片上，点击书签即可收藏。') : tab === 'mine' && !search ? tr('到工作台市场选择一个工作台开始。') : tr('试试其他关键词或分类。'))))),

@@ -8,6 +8,7 @@ export interface EnterpriseWorkbenchListItem {
   description: string
   verificationLevel: string
   updatedAt: string
+  downloadCount?: number
   currentVersion: { id: string, version: string }
 }
 

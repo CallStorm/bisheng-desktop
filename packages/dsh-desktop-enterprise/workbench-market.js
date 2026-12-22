@@ -38,8 +38,16 @@ export function parseWorkbenchListItem(value) {
     description: text(source.description),
     verificationLevel: text(source.verification_level),
     updatedAt: text(source.updated_at),
+    downloadCount: downloadCount(source.download_count),
     currentVersion: { id: version.id, version: version.version }
   }
+}
+
+// The catalog reports how often a workbench artifact was fetched. A catalog
+// that does not count downloads leaves the field out.
+function downloadCount(value) {
+  if (!Number.isSafeInteger(value) || value < 0) return undefined
+  return value
 }
 
 function metadataText(value) {

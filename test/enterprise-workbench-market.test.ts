@@ -62,6 +62,14 @@ describe('enterprise workbench catalog parsing', () => {
     expect(parseWorkbenchListItem({ ...repositoryItem(), workbench_key: 'owner/repo/extra' })).toBeNull()
   })
 
+  it('reads the download count a catalog reports and leaves it out when the catalog has none', () => {
+    expect(parseWorkbenchListItem(repositoryItem({ download_count: 12 }))?.downloadCount).toBe(12)
+    expect(parseWorkbenchListItem(repositoryItem({ download_count: 0 }))?.downloadCount).toBe(0)
+    expect(parseWorkbenchListItem(repositoryItem())?.downloadCount).toBeUndefined()
+    expect(parseWorkbenchListItem(repositoryItem({ download_count: -1 }))?.downloadCount).toBeUndefined()
+    expect(parseWorkbenchListItem(repositoryItem({ download_count: 1.5 }))?.downloadCount).toBeUndefined()
+  })
+
   it('fails the whole read when pages do not reach total and maps 404 to unavailable', async () => {
     const limited = createWorkbenchMarketController({
       state: () => ({ connected: true, connectionKey: 'account-a' }),
